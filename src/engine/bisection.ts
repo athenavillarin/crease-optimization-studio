@@ -187,10 +187,15 @@ function run({ expr, a: a0, b: b0, tol, objective, kMax }: SolverInput): SolverR
     if (!Number.isFinite(fc)) return undefinedAt(c)
 
     // f′(c) = 0, or undefined at a kink such as |x| at 0: classify by the slopes on each side.
+    // A kink whose slope keeps its sign is not an optimum, so bisection continues past it.
     const kink = !Number.isFinite(dfc)
-    if (kink || Math.abs(dfc) <= ZERO_SLOPE) {
-      const stationaryClass = classifyStationary(df, c, b - a)
-      if (kink && stationaryClass === 'inflection') return undefinedAt(c)
+    let slope = dfc
+    const stationaryClass =
+      kink || Math.abs(dfc) <= ZERO_SLOPE ? classifyStationary(df, c, b - a) : null
+    if (kink && stationaryClass === 'inflection') {
+      slope = sideSlopes(df, c, b - a)[1]
+      if (!Number.isFinite(slope)) return undefinedAt(c)
+    } else if (stationaryClass) {
       history.push({
         k,
         a,
@@ -213,7 +218,7 @@ function run({ expr, a: a0, b: b0, tol, objective, kMax }: SolverInput): SolverR
       })
     }
 
-    const keepRight = objective === 'minimize' ? dfc < 0 : dfc > 0
+    const keepRight = objective === 'minimize' ? slope < 0 : slope > 0
     if (keepRight) a = c
     else b = c
     width /= 2
@@ -223,7 +228,7 @@ function run({ expr, a: a0, b: b0, tol, objective, kMax }: SolverInput): SolverR
       b,
       c,
       fc,
-      dfc,
+      dfc: kink ? null : dfc,
       width,
       error: width / 2,
       update: keepRight ? 'a<-c' : 'b<-c',
@@ -241,11 +246,15 @@ function run({ expr, a: a0, b: b0, tol, objective, kMax }: SolverInput): SolverR
   })
 }
 
+/** f′ just left and right of c. */
+function sideSlopes(df: Slope, c: number, width: number): [number, number] {
+  const h = Math.min(width / 4, Math.max(Math.abs(c), 1) * 1e-6)
+  return [df(c - h), df(c + h)]
+}
+
 /** Classifies f′(c) = 0 by the slope signs just left and right of c. */
 function classifyStationary(df: Slope, c: number, width: number): StationaryClass {
-  const h = Math.min(width / 4, Math.max(Math.abs(c), 1) * 1e-6)
-  const left = df(c - h)
-  const right = df(c + h)
+  const [left, right] = sideSlopes(df, c, width)
   if (left < 0 && right > 0) return 'localMin'
   if (left > 0 && right < 0) return 'localMax'
   return 'inflection'
