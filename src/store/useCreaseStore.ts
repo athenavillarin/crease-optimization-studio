@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { MOCK_RESULT } from '@/engine/mockResult'
 import { PRESETS } from '@/engine/presets'
 import type { SolverInput, SolverResult, View } from '@/engine/types'
 
@@ -46,7 +47,7 @@ export const useCreaseStore = create<CreaseState>()((set) => ({
   view: 'solver',
   input: { ...PRESETS[0].input },
   inputMode: 'expression',
-  result: null,
+  result: import.meta.env.DEV ? MOCK_RESULT : null,
   activeIteration: 0,
   isPlaying: false,
   viewportMode: 'full',
