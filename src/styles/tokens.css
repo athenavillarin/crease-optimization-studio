@@ -1,0 +1,64 @@
+/* Design tokens: functional color roles and typography. Tune values here. */
+:root {
+  --paper: #fbf8f1;
+  --paper-active: #fffdf8;
+  --frame: #f1ebdf;
+  --hairline: #e2dacb;
+
+  --grid-minor: #e3e8ee;
+  --grid-major: #c9d3de;
+
+  --ink: #1f2a3d;
+  --ink-muted: #5b6577;
+
+  --accent: #b5563a;
+  --accent-2: #2f6fa3;
+
+  --vellum: rgb(196 210 226 / 0.45);
+
+  --serif: 'Newsreader', 'Source Serif 4', Georgia, serif;
+  --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, monospace;
+
+  /* 5mm at the CSS reference resolution (96px per inch). */
+  --grid-cell: 18.9px;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-active: var(--paper-active);
+  --color-frame: var(--frame);
+  --color-hairline: var(--hairline);
+  --color-grid-minor: var(--grid-minor);
+  --color-grid-major: var(--grid-major);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-vellum: var(--vellum);
+
+  --font-serif: var(--serif);
+  --font-sans: var(--sans);
+  --font-mono: var(--mono);
+}
+
+body {
+  background: var(--frame);
+  color: var(--ink);
+  font-family: var(--sans);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
