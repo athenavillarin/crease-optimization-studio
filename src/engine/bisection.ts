@@ -72,7 +72,7 @@ function run({ expr, a: a0, b: b0, tol, objective, kMax }: SolverInput): SolverR
   // f′ may be NaN at a kink where f is defined; an infinite f′ is a vertical tangent or pole.
   const bad = xs.findIndex((_, i) => !Number.isFinite(fs[i]) || Math.abs(dfs[i]) === Infinity)
   if (bad !== -1) return undefinedAt(xs[bad])
-  const pole = findPole(f, xs, fs) ?? findPole(df, xs, dfs)
+  const pole = findPole(f, xs, fs) ?? findPole(df, xs, dfs, f)
   if (pole !== null) return poleNear(pole)
 
   const w0 = b0 - a0
@@ -268,9 +268,10 @@ function countSignChanges(values: number[]): number {
 /**
  * Finds a pole of g hidden between samples: neighbours with opposite signs and large values.
  * Each candidate is refined by bisecting its sign change. At a root |g| shrinks; at a pole it
- * grows. Returns the pole's approximate x, or null.
+ * grows. When g is f′, pass f: the pole is confirmed only if f grows too, so a cusp such as
+ * √|x| (f′ unbounded, f finite) is not mistaken for one. Returns the pole's approximate x, or null.
  */
-function findPole(g: Slope, xs: number[], values: number[]): number | null {
+function findPole(g: Slope, xs: number[], values: number[], f?: Slope): number | null {
   const largest = Math.max(...values.filter(Number.isFinite).map(Math.abs))
   for (let i = 0; i < xs.length - 1; i++) {
     let lo = xs[i]
@@ -284,9 +285,9 @@ function findPole(g: Slope, xs: number[], values: number[]): number | null {
     for (let step = 0; step < 60 && (lo + hi) / 2 > lo && (lo + hi) / 2 < hi; step++) {
       const mid = (lo + hi) / 2
       const gMid = g(mid)
-      if (Math.abs(gMid) === Infinity) return mid
-      // NaN is inconclusive (a kink, or f′ beside a pole of f): judge by growth so far.
-      if (Number.isNaN(gMid)) break
+      if (Math.abs(gMid) === Infinity && (!f || !Number.isFinite(f(mid)))) return mid
+      // Inconclusive (a kink, a cusp, or f′ beside a pole of f): judge by growth so far.
+      if (!Number.isFinite(gMid)) break
       if (Math.sign(gMid) === Math.sign(gLo)) {
         lo = mid
         gLo = gMid
@@ -295,7 +296,12 @@ function findPole(g: Slope, xs: number[], values: number[]): number | null {
         gHi = gMid
       }
     }
-    if (Math.min(Math.abs(gLo), Math.abs(gHi)) > start) return (lo + hi) / 2
+    const grew = Math.min(Math.abs(gLo), Math.abs(gHi)) > start
+    const fGrew =
+      !f ||
+      Math.min(Math.abs(f(lo)), Math.abs(f(hi))) >
+        Math.max(Math.abs(f(xs[i])), Math.abs(f(xs[i + 1])))
+    if (grew && fGrew) return (lo + hi) / 2
   }
   return null
 }
