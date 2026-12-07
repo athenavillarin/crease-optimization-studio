@@ -37,6 +37,10 @@ export interface IterationRecord {
   width: number
   /** Error bound |b − a| / 2 on the current midpoint estimate. */
   error: number | null
+  /**
+   * The bound that moved in this iteration. `converged` marks only a row where an exact
+   * stationary point ended the run; tolerance stops keep their real update.
+   */
   update: 'initial' | 'a<-c' | 'b<-c' | 'converged'
 }
 
