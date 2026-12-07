@@ -25,8 +25,6 @@ const MAX_BOUND = 2000
 const SAMPLES = 200
 /** Neighbouring samples this large (relative to the largest) with opposite signs are refined. */
 const POLE_CANDIDATE = 0.1
-/** Final |f′| this many times the endpoint slopes means the run closed in on a pole. */
-const POLE_GROWTH = 100
 
 /**
  * Theoretical iteration count: the smallest k with (b − a) / 2^k ≤ tol.
@@ -223,12 +221,6 @@ function run({ expr, a: a0, b: b0, tol, objective, kMax }: SolverInput): SolverR
       error: width / 2,
       update: keepRight ? 'a<-c' : 'b<-c',
     })
-  }
-
-  // Near a true optimum f′ shrinks toward 0; near a pole it blows up.
-  const startSlope = Math.max(Math.abs(dfs[0]), Math.abs(dfs[dfs.length - 1]), 1)
-  if (Math.min(Math.abs(df(a)), Math.abs(df(b))) > POLE_GROWTH * startSlope) {
-    return poleNear((a + b) / 2)
   }
 
   const xStar = (a + b) / 2
