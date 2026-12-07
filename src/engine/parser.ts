@@ -12,6 +12,12 @@ import type { ParsedFunction } from './types'
 const math = create(all, { predictable: true })
 
 const MAX_LENGTH = 500
+/**
+ * Above this size, math.js simplify grows too slow to run per keystroke, so non-polynomial
+ * derivatives are left unsimplified. Values are unaffected.
+ */
+const MAX_SIMPLIFY_NODES = 60
+const MAX_POLY_DEGREE = 100
 const ALLOWED_SYMBOLS = new Set(['x', 'e', 'pi'])
 const ALLOWED_FUNCTIONS = new Set(['sin', 'cos', 'tan', 'exp', 'ln', 'log', 'log10', 'sqrt', 'abs'])
 const ALLOWED_OPERATORS = new Set([
@@ -36,22 +42,33 @@ export class ExpressionError extends Error {
 /** Parses `expr`, differentiates it symbolically, and compiles both. */
 export function parseExpression(expr: string): ParsedFunction {
   const node = normalize(parseAndValidate(expr))
+  const f = compile(node)
+
+  const coeffs = polynomialCoefficients(node)
+  if (coeffs) {
+    const fNode = math.parse(polynomialToExpr(coeffs))
+    const dfNode = math.parse(polynomialToExpr(differentiateCoefficients(coeffs)))
+    return withDerivative(f, compile(dfNode), toDisplayTex(fNode), toDisplayTex(dfNode))
+  }
 
   let derivative: MathNode
   try {
-    derivative = math.derivative(node, 'x')
+    const simplify = countNodes(node) <= MAX_SIMPLIFY_NODES
+    derivative = math.derivative(node, 'x', { simplify })
   } catch {
     throw new ExpressionError("Can't differentiate this expression.")
   }
+  return withDerivative(f, compile(derivative), toDisplayTex(node), toDisplayTex(derivative))
+}
 
-  const f = compile(node)
-  const rawDf = compile(derivative)
-  return {
-    f,
-    df: (x) => (Number.isFinite(f(x)) ? rawDf(x) : NaN),
-    fTex: toDisplayTex(node),
-    dfTex: toDisplayTex(derivative),
-  }
+/** f′ is reported as NaN wherever f itself is undefined. */
+function withDerivative(
+  f: (x: number) => number,
+  rawDf: (x: number) => number,
+  fTex: string,
+  dfTex: string,
+): ParsedFunction {
+  return { f, df: (x) => (Number.isFinite(f(x)) ? rawDf(x) : NaN), fTex, dfTex }
 }
 
 /**
@@ -157,34 +174,70 @@ function compile(node: MathNode): (x: number) => number {
   }
 }
 
-function toDisplayTex(node: MathNode): string {
-  let display = node
-  if (isExpandedPolynomial(node)) {
-    try {
-      display = math.rationalize(node)
-    } catch {
-      display = node
-    }
-  }
-  return mapDeep(display, implicitConstantProduct).toTex({
-    ...TEX_OPTIONS,
-    handler: constantTex,
-  })
+function countNodes(node: MathNode): number {
+  let count = 0
+  node.traverse(() => count++)
+  return count
 }
 
-/** True for trees built only from +, −, ×, numbers, x and x^k with a small whole k. */
-function isExpandedPolynomial(node: MathNode): boolean {
-  if (math.isConstantNode(node)) return Number.isFinite(node.value)
-  if (math.isSymbolNode(node)) return node.name === 'x'
-  if (math.isParenthesisNode(node)) return isExpandedPolynomial(node.content)
-  if (!math.isOperatorNode(node)) return false
+function toDisplayTex(node: MathNode): string {
+  return mapDeep(node, implicitConstantProduct).toTex({ ...TEX_OPTIONS, handler: constantTex })
+}
+
+/**
+ * Coefficients [a_n, ..., a_0] when `node` is a sum of monomials c·x^k, otherwise null.
+ * Products of sums such as (x+1)(x-2) return null and take the general path.
+ */
+function polynomialCoefficients(node: MathNode): number[] | null {
+  const byPower = new Map<number, number>()
+  const collect = (n: MathNode, sign: number): boolean => {
+    if (math.isParenthesisNode(n)) return collect(n.content, sign)
+    if (math.isOperatorNode(n) && (n.fn === 'add' || n.fn === 'subtract')) {
+      return collect(n.args[0], sign) && collect(n.args[1], n.fn === 'add' ? sign : -sign)
+    }
+    if (math.isOperatorNode(n) && n.fn === 'unaryMinus') return collect(n.args[0], -sign)
+    if (math.isOperatorNode(n) && n.fn === 'unaryPlus') return collect(n.args[0], sign)
+    const term = monomial(n)
+    if (!term) return false
+    const [coeff, power] = term
+    byPower.set(power, (byPower.get(power) ?? 0) + sign * coeff)
+    return true
+  }
+  if (!collect(node, 1)) return null
+
+  const degree = Math.max(0, ...byPower.keys())
+  return Array.from({ length: degree + 1 }, (_, i) => byPower.get(degree - i) ?? 0)
+}
+
+/** [coefficient, power] for c, x, x^k, c·x^k and their negations; null otherwise. */
+function monomial(node: MathNode): [number, number] | null {
+  if (math.isConstantNode(node)) return [node.value, 0]
+  if (math.isSymbolNode(node)) return node.name === 'x' ? [1, 1] : null
+  if (math.isParenthesisNode(node)) return monomial(node.content)
+  if (!math.isOperatorNode(node)) return null
+  if (node.fn === 'unaryMinus' || node.fn === 'unaryPlus') {
+    const term = monomial(node.args[0])
+    return term && node.fn === 'unaryMinus' ? [-term[0], term[1]] : term
+  }
+  if (node.fn === 'multiply') {
+    const [left, right] = node.args
+    if (!math.isConstantNode(left)) return null
+    const term = monomial(right)
+    return term ? [left.value * term[0], term[1]] : null
+  }
   if (node.fn === 'pow') {
     const [base, exponent] = node.args
     const k = math.isConstantNode(exponent) ? exponent.value : NaN
-    return math.isSymbolNode(base) && base.name === 'x' && Number.isInteger(k) && k >= 0 && k <= 10
+    const isX = math.isSymbolNode(base) && base.name === 'x'
+    return isX && Number.isInteger(k) && k >= 0 && k <= MAX_POLY_DEGREE ? [1, k] : null
   }
-  const polynomialOps = ['add', 'subtract', 'multiply', 'unaryMinus', 'unaryPlus']
-  return polynomialOps.includes(node.fn) && node.args.every(isExpandedPolynomial)
+  return null
+}
+
+/** Derivative of descending coefficients [a_n, ..., a_0]. */
+function differentiateCoefficients(coeffs: number[]): number[] {
+  const degree = coeffs.length - 1
+  return coeffs.slice(0, -1).map((c, i) => c * (degree - i))
 }
 
 function isNumber(node: MathNode): boolean {

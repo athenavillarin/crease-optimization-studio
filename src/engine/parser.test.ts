@@ -133,6 +133,20 @@ describe('parseExpression LaTeX', () => {
     expect(parseExpression('-x^2 + 2x + 3').dfTex.replace(/[\s~]/g, '')).toBe('-2x+2')
   })
 
+  it('orders a full degree-10 derivative by descending power', () => {
+    const { dfTex } = parseExpression(
+      'x^10 - 3x^9 + 2x^8 - x^7 + 5x^6 - 4x^5 + x^4 - 7x^3 + 2x^2 - x + 1',
+    )
+    const powers = [...dfTex.matchAll(/\{\s*x\}\^\{(\d+)\}/g)].map((m) => Number(m[1]))
+    expect(powers).toEqual([9, 8, 7, 6, 5, 4, 3, 2])
+  })
+
+  it('combines like terms', () => {
+    const { fTex, df } = parseExpression('x^2 + 3x + 2x^2 - x')
+    expect(fTex.replace(/[\s~]/g, '')).toBe('3{x}^{2}+2x')
+    expect(df(1)).toBe(8)
+  })
+
   it('rounds long constants', () => {
     expect(parseExpression('log(x)').dfTex).not.toMatch(/\d{8}/)
   })
@@ -163,6 +177,19 @@ describe('parseExpression performance', () => {
     const start = performance.now()
     parseExpression('(x+1)^8')
     expect(performance.now() - start).toBeLessThan(200)
+  })
+
+  it('handles a product of factors quickly', () => {
+    const start = performance.now()
+    parseExpression(Array.from({ length: 10 }, (_, i) => `(x-${i + 1})`).join('*'))
+    expect(performance.now() - start).toBeLessThan(500)
+  })
+
+  it('handles a long sum of monomials quickly', () => {
+    const expr = Array.from({ length: 40 }, (_, i) => `${i + 1}x^${i % 11}`).join(' + ')
+    const start = performance.now()
+    parseExpression(expr)
+    expect(performance.now() - start).toBeLessThan(500)
   })
 })
 
