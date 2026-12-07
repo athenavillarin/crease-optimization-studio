@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { solve, theoreticalBound } from './bisection'
 import { MOCK_INPUT, MOCK_RESULT, MOCK_STATIONARY, MOCK_STATIONARY_INPUT } from './mockResult'
+import { PRESETS } from './presets'
 import type { Objective, SolverInput, SolverResult } from './types'
 
 const input = (
@@ -254,5 +255,57 @@ describe('MOCK_STATIONARY', () => {
   it('starts from MOCK_STATIONARY_INPUT', () => {
     const [first] = MOCK_STATIONARY.history
     expect([first.a, first.b]).toEqual([MOCK_STATIONARY_INPUT.a, MOCK_STATIONARY_INPUT.b])
+  })
+})
+
+describe('Field Guide presets', () => {
+  const run = (id: string) => {
+    const preset = PRESETS.find((p) => p.id === id)
+    if (!preset) throw new Error(`missing preset ${id}`)
+    return solve(preset.input)
+  }
+
+  it('have unique ids', () => {
+    expect(new Set(PRESETS.map((p) => p.id)).size).toBe(PRESETS.length)
+  })
+
+  it('Ideal Valley converges cleanly to x = 2', () => {
+    const result = ok(run('ideal-valley'))
+    expect(result.stopReason).toBe('tolerance')
+    expect(result.xStar).toBeCloseTo(2, 2)
+    expect(result.warnings).toEqual([])
+  })
+
+  it('The Peak converges cleanly to x = 1', () => {
+    const result = ok(run('the-peak'))
+    expect(result.stopReason).toBe('tolerance')
+    expect(result.xStar).toBeCloseTo(1, 2)
+    expect(result.warnings).toEqual([])
+  })
+
+  it('Double Valley warns and finds only the left valley', () => {
+    const result = ok(run('double-valley'))
+    expect(result.warnings.map((w) => w.code)).toContain('nonUnimodal')
+    expect(Math.abs(result.xStar + Math.SQRT2)).toBeLessThanOrEqual(0.01)
+  })
+
+  it('Flat Inflection stops on the inflection at x = 0', () => {
+    const result = ok(run('flat-inflection'))
+    expect(result.stopReason).toBe('stationary')
+    expect(result.stationaryClass).toBe('inflection')
+    expect(result.xStar).toBe(0)
+    expect(result.iterations).toBe(1)
+  })
+
+  it('Boundary Optimum has no sign change to bisect', () => {
+    expect(errorCode(run('boundary-optimum'))).toBe('noSignChange')
+  })
+
+  it('Wrong Direction asks to switch objective', () => {
+    expect(errorCode(run('wrong-direction'))).toBe('wrongObjective')
+  })
+
+  it('Off the Map reports a domain error', () => {
+    expect(errorCode(run('off-the-map'))).toBe('domain')
   })
 })
