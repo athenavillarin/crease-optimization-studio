@@ -27,11 +27,13 @@ Edit only the files you own. If you need a change in someone else's file, ask th
 - Only Tina edits the store. Ask for any new state or setter.
 - `src/engine` must not import React.
 - Parse expressions with the math.js AST only. Never use `eval()` or `Function`.
-- Until the real solver lands, build UI against `src/engine/mockResult.ts`. The store starts
-  with `MOCK_RESULT` in dev only. To test other states, call `setResult` with `MOCK_STATIONARY`
-  (exact stationary hit; also `setInput(MOCK_STATIONARY_INPUT)`), `MOCK_WARNING` (warning
-  shown), `MOCK_ERROR` (failed run) or `null` (before Solve). Use `MOCK_PARSED` for f, f′ and
-  their LaTeX.
+- Run the real solver through the store: `solve()` for the Solve button, `loadPreset(id)` for a
+  Field Guide lesson, `setCoefficients` for the polynomial builder. Read f, f′ and their LaTeX
+  from `parsed` (null while `parseError` is set). `selectIsStale` is true once the input changes
+  after a Solve.
+- In dev the store starts with Ideal Valley already solved. To see other states, call
+  `loadPreset` with `double-valley` (warning), `flat-inflection` (stationary hit),
+  `off-the-map` (failed run), or `setResult(null)` (before Solve).
 - Import across folders through `@/`, e.g. `import { solve } from '@/engine/bisection'`. Files in
   the same folder use `./`.
 - Use tabular numerals (`tabular` class) for every number shown in the UI.
