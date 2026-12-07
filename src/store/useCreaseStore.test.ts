@@ -176,3 +176,25 @@ describe('loadPreset', () => {
     expect(store()).toBe(before)
   })
 })
+
+describe('lab sheet', () => {
+  it('opens and closes', () => {
+    store().setLabSheetOpen(true)
+    expect(store().labSheetOpen).toBe(true)
+    store().setLabSheetOpen(false)
+    expect(store().labSheetOpen).toBe(false)
+  })
+
+  it('closes on a new solve', () => {
+    store().setLabSheetOpen(true)
+    store().setInput({ expr: 'y + 1' })
+    store().solve()
+    expect(store().labSheetOpen).toBe(false)
+  })
+
+  it('closes on a new stored result', () => {
+    store().setLabSheetOpen(true)
+    store().setResult(null)
+    expect(store().labSheetOpen).toBe(false)
+  })
+})

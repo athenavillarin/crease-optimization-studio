@@ -43,6 +43,8 @@ export interface CreaseState {
   viewportMode: ViewportMode
   layers: Layers
   practice: PracticeProgress
+  /** Whether the Lab Sheet is open. A new result always closes it. */
+  labSheetOpen: boolean
 
   setView: (view: View) => void
   setInput: (patch: Partial<SolverInput>) => void
@@ -65,6 +67,7 @@ export interface CreaseState {
   toggleLayer: (key: keyof Layers) => void
   recordPrediction: (correct: boolean) => void
   resetPractice: () => void
+  setLabSheetOpen: (open: boolean) => void
 }
 
 /** Parses `expr` for live display. Never throws, since it runs on every keystroke. */
@@ -130,6 +133,7 @@ export const useCreaseStore = create<CreaseState>()((set, get) => ({
     derivativePlot: false,
   },
   practice: { correct: 0, total: 0 },
+  labSheetOpen: false,
 
   setView: (view) => set({ view }),
   setInput: (patch) =>
@@ -156,7 +160,13 @@ export const useCreaseStore = create<CreaseState>()((set, get) => ({
     const result: SolverResult = error
       ? { ok: false, error: { code: 'syntax', message: error } }
       : runBisection(input)
-    set({ result, solvedInput: { ...input }, activeIteration: 0, isPlaying: false })
+    set({
+      result,
+      solvedInput: { ...input },
+      activeIteration: 0,
+      isPlaying: false,
+      labSheetOpen: false,
+    })
   },
   loadPreset: (id) => {
     const preset = PRESETS.find((p) => p.id === id)
@@ -165,7 +175,8 @@ export const useCreaseStore = create<CreaseState>()((set, get) => ({
     set({ input, inputMode: 'expression', view: 'solver', ...parseState(input.expr) })
     get().solve()
   },
-  setResult: (result) => set({ result, solvedInput: null, activeIteration: 0, isPlaying: false }),
+  setResult: (result) =>
+    set({ result, solvedInput: null, activeIteration: 0, isPlaying: false, labSheetOpen: false }),
   setActiveIteration: (activeIteration) => set({ activeIteration }),
   setPlaying: (isPlaying) => set({ isPlaying }),
   setViewportMode: (viewportMode) => set({ viewportMode }),
@@ -178,4 +189,5 @@ export const useCreaseStore = create<CreaseState>()((set, get) => ({
       },
     })),
   resetPractice: () => set({ practice: { correct: 0, total: 0 } }),
+  setLabSheetOpen: (labSheetOpen) => set({ labSheetOpen }),
 }))
