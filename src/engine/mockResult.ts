@@ -151,7 +151,7 @@ export const MOCK_WARNING: SolverSuccess = {
     {
       code: 'nonUnimodal',
       message:
-        "f'(x) changes sign more than once on [a, b], so the result may be one of several local optima.",
+        'f′(x) changes sign 3 times on [a, b]. The result may be one of several local optima.',
     },
   ],
 }
