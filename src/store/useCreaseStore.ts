@@ -47,7 +47,7 @@ export const useCreaseStore = create<CreaseState>()((set) => ({
   view: 'solver',
   input: { ...PRESETS[0].input },
   inputMode: 'expression',
-  result: MOCK_RESULT,
+  result: import.meta.env.DEV ? MOCK_RESULT : null,
   activeIteration: 0,
   isPlaying: false,
   viewportMode: 'full',
