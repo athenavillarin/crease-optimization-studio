@@ -59,7 +59,12 @@ describe('parseExpression domain', () => {
   it('returns NaN outside the domain instead of throwing', () => {
     expect(parseExpression('ln(x)').f(-1)).toBeNaN()
     expect(parseExpression('sqrt(x)').f(-1)).toBeNaN()
-    expect(parseExpression('log(x)').df(-1)).not.toBeGreaterThan(0)
+  })
+
+  it('returns NaN for f′ wherever f is undefined', () => {
+    expect(parseExpression('ln(x)').df(-8)).toBeNaN()
+    expect(parseExpression('log(x)').df(-1)).toBeNaN()
+    expect(parseExpression('1/x').df(0)).toBeNaN()
   })
 
   it('returns a non-finite value at a pole', () => {

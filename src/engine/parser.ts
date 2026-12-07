@@ -44,9 +44,11 @@ export function parseExpression(expr: string): ParsedFunction {
     throw new ExpressionError("Can't differentiate this expression.")
   }
 
+  const f = compile(node)
+  const rawDf = compile(derivative)
   return {
-    f: compile(node),
-    df: compile(derivative),
+    f,
+    df: (x) => (Number.isFinite(f(x)) ? rawDf(x) : NaN),
     fTex: toDisplayTex(node),
     dfTex: toDisplayTex(derivative),
   }
