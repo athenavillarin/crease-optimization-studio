@@ -1,8 +1,135 @@
 import { describe, expect, it } from 'vitest'
 import { solve, theoreticalBound } from './bisection'
-import { MOCK_INPUT, MOCK_RESULT, MOCK_STATIONARY, MOCK_STATIONARY_INPUT } from './mockResult'
 import { PRESETS } from './presets'
-import type { Objective, SolverInput, SolverResult } from './types'
+import type { IterationRecord, Objective, SolverInput, SolverResult } from './types'
+
+/** Ideal Valley, f(x) = x² − 4x on [0, 5] with ε = 0.01. */
+const IDEAL_VALLEY: SolverInput = { ...PRESETS[0].input }
+
+/** Exact bisection values for IDEAL_VALLEY. All are dyadic, so equality is exact. */
+const IDEAL_VALLEY_HISTORY: IterationRecord[] = [
+  { k: 0, a: 0, b: 5, c: null, fc: null, dfc: null, width: 5, error: 2.5, update: 'initial' },
+  { k: 1, a: 0, b: 2.5, c: 2.5, fc: -3.75, dfc: 1, width: 2.5, error: 1.25, update: 'b<-c' },
+  {
+    k: 2,
+    a: 1.25,
+    b: 2.5,
+    c: 1.25,
+    fc: -3.4375,
+    dfc: -1.5,
+    width: 1.25,
+    error: 0.625,
+    update: 'a<-c',
+  },
+  {
+    k: 3,
+    a: 1.875,
+    b: 2.5,
+    c: 1.875,
+    fc: -3.984375,
+    dfc: -0.25,
+    width: 0.625,
+    error: 0.3125,
+    update: 'a<-c',
+  },
+  {
+    k: 4,
+    a: 1.875,
+    b: 2.1875,
+    c: 2.1875,
+    fc: -3.96484375,
+    dfc: 0.375,
+    width: 0.3125,
+    error: 0.15625,
+    update: 'b<-c',
+  },
+  {
+    k: 5,
+    a: 1.875,
+    b: 2.03125,
+    c: 2.03125,
+    fc: -3.9990234375,
+    dfc: 0.0625,
+    width: 0.15625,
+    error: 0.078125,
+    update: 'b<-c',
+  },
+  {
+    k: 6,
+    a: 1.953125,
+    b: 2.03125,
+    c: 1.953125,
+    fc: -3.997802734375,
+    dfc: -0.09375,
+    width: 0.078125,
+    error: 0.0390625,
+    update: 'a<-c',
+  },
+  {
+    k: 7,
+    a: 1.9921875,
+    b: 2.03125,
+    c: 1.9921875,
+    fc: -3.99993896484375,
+    dfc: -0.015625,
+    width: 0.0390625,
+    error: 0.01953125,
+    update: 'a<-c',
+  },
+  {
+    k: 8,
+    a: 1.9921875,
+    b: 2.01171875,
+    c: 2.01171875,
+    fc: -3.9998626708984375,
+    dfc: 0.0234375,
+    width: 0.01953125,
+    error: 0.009765625,
+    update: 'b<-c',
+  },
+  {
+    k: 9,
+    a: 1.9921875,
+    b: 2.001953125,
+    c: 2.001953125,
+    fc: -3.9999961853027344,
+    dfc: 0.00390625,
+    width: 0.009765625,
+    error: 0.0048828125,
+    update: 'b<-c',
+  },
+]
+
+const IDEAL_VALLEY_RESULT: SolverResult = {
+  ok: true,
+  history: IDEAL_VALLEY_HISTORY,
+  xStar: 1.9970703125,
+  fxStar: -3.9999914169311523,
+  iterations: 9,
+  theoreticalBound: 9,
+  finalWidth: 0.009765625,
+  stopReason: 'tolerance',
+  warnings: [],
+}
+
+/** Ideal Valley on [0, 4]: the first midpoint is the minimizer x = 2. */
+const STATIONARY_INPUT: SolverInput = { ...IDEAL_VALLEY, b: 4 }
+
+const STATIONARY_RESULT: SolverResult = {
+  ok: true,
+  history: [
+    { k: 0, a: 0, b: 4, c: null, fc: null, dfc: null, width: 4, error: 2, update: 'initial' },
+    { k: 1, a: 0, b: 4, c: 2, fc: -4, dfc: 0, width: 4, error: 2, update: 'converged' },
+  ],
+  xStar: 2,
+  fxStar: -4,
+  iterations: 1,
+  theoreticalBound: 9,
+  finalWidth: 4,
+  stopReason: 'stationary',
+  stationaryClass: 'localMin',
+  warnings: [],
+}
 
 const input = (
   expr: string,
@@ -53,13 +180,13 @@ describe('theoreticalBound', () => {
   })
 })
 
-describe('solve matches the mocks', () => {
-  it('solve(MOCK_INPUT) matches MOCK_RESULT', () => {
-    expect(solve(MOCK_INPUT)).toEqual(MOCK_RESULT)
+describe('solve exact values', () => {
+  it('runs Ideal Valley on [0, 5] to tolerance in 9 iterations', () => {
+    expect(expectConsistent(IDEAL_VALLEY)).toEqual(IDEAL_VALLEY_RESULT)
   })
 
-  it('solve(MOCK_STATIONARY_INPUT) matches MOCK_STATIONARY', () => {
-    expect(solve(MOCK_STATIONARY_INPUT)).toEqual(MOCK_STATIONARY)
+  it('stops Ideal Valley on [0, 4] at the exact stationary point x = 2', () => {
+    expect(expectConsistent(STATIONARY_INPUT)).toEqual(STATIONARY_RESULT)
   })
 })
 
@@ -184,7 +311,7 @@ describe('solve warnings', () => {
   })
 
   it('does not warn for a unimodal function', () => {
-    expect(ok(solve(MOCK_INPUT)).warnings).toEqual([])
+    expect(ok(solve(IDEAL_VALLEY)).warnings).toEqual([])
   })
 
   it('reports an endpoint optimum when the boundary slope is zero', () => {
@@ -223,38 +350,6 @@ describe('solve performance', () => {
       return performance.now() - start
     })
     expect(Math.min(...times)).toBeLessThan(50)
-  })
-})
-
-describe('MOCK_RESULT', () => {
-  const { history } = MOCK_RESULT
-  const { a, b, tol } = MOCK_INPUT
-
-  it('halves the width every iteration', () => {
-    history.forEach((row, k) => expect(row.width).toBe((b - a) / 2 ** k))
-  })
-
-  it('places each midpoint at the center of the previous bracket', () => {
-    for (let k = 1; k < history.length; k++) {
-      const prev = history[k - 1]
-      expect(history[k].c).toBe((prev.a + prev.b) / 2)
-    }
-  })
-
-  it('stops once the width is within tolerance', () => {
-    expect(MOCK_RESULT.finalWidth).toBeLessThanOrEqual(tol)
-    expect(history[history.length - 2].width).toBeGreaterThan(tol)
-  })
-
-  it('matches the theoretical bound', () => {
-    expect(MOCK_RESULT.iterations).toBe(theoreticalBound(a, b, tol))
-  })
-})
-
-describe('MOCK_STATIONARY', () => {
-  it('starts from MOCK_STATIONARY_INPUT', () => {
-    const [first] = MOCK_STATIONARY.history
-    expect([first.a, first.b]).toEqual([MOCK_STATIONARY_INPUT.a, MOCK_STATIONARY_INPUT.b])
   })
 })
 

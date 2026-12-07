@@ -1,6 +1,5 @@
 import { create } from 'zustand'
 import { solve as runBisection } from '@/engine/bisection'
-import { MOCK_RESULT } from '@/engine/mockResult'
 import { ExpressionError, parseExpression, polynomialToExpr } from '@/engine/parser'
 import { PRESETS } from '@/engine/presets'
 import type { ParsedFunction, SolverInput, SolverResult, View } from '@/engine/types'
@@ -100,8 +99,8 @@ export const useCreaseStore = create<CreaseState>()((set, get) => ({
   inputMode: 'expression',
   coefficients: [1, -4, 0],
   ...parseState(initialInput.expr),
-  result: import.meta.env.DEV ? MOCK_RESULT : null,
-  solvedInput: null,
+  result: import.meta.env.DEV ? runBisection(initialInput) : null,
+  solvedInput: import.meta.env.DEV ? { ...initialInput } : null,
   activeIteration: 0,
   isPlaying: false,
   viewportMode: 'full',

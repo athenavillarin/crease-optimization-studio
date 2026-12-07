@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { MOCK_INPUT, MOCK_PARSED } from './mockResult'
 import { ExpressionError, parseExpression, polynomialToExpr } from './parser'
 import { PRESETS } from './presets'
 
@@ -49,11 +48,11 @@ describe('parseExpression values', () => {
     near(parseExpression('x^(1/3)').f(-8), -2)
   })
 
-  it('matches MOCK_PARSED for the Ideal Valley lesson', () => {
-    const { f, df } = parseExpression(MOCK_INPUT.expr)
+  it('parses the Ideal Valley lesson exactly', () => {
+    const { f, df } = parseExpression(PRESETS[0].input.expr)
     for (const x of [-1, 0, 1.5, 2, 4.75]) {
-      expect(f(x)).toBe(MOCK_PARSED.f(x))
-      expect(df(x)).toBe(MOCK_PARSED.df(x))
+      expect(f(x)).toBe(x * x - 4 * x)
+      expect(df(x)).toBe(2 * x - 4)
     }
   })
 

@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { solve as runBisection } from '@/engine/bisection'
-import { MOCK_STATIONARY, MOCK_STATIONARY_INPUT } from '@/engine/mockResult'
 import { PRESETS } from '@/engine/presets'
 import { selectIsStale, useCreaseStore } from './useCreaseStore'
 
@@ -55,8 +54,9 @@ describe('selectIsStale', () => {
 
   it('never flags a result stored with setResult', () => {
     store().solve()
-    store().setResult(MOCK_STATIONARY)
-    store().setInput(MOCK_STATIONARY_INPUT)
+    const other = { ...store().input, b: 4 }
+    store().setResult(runBisection(other))
+    store().setInput(other)
     expect(selectIsStale(store())).toBe(false)
   })
 })
