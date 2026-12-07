@@ -67,6 +67,7 @@ export interface CreaseState {
   toggleLayer: (key: keyof Layers) => void
   recordPrediction: (correct: boolean) => void
   resetPractice: () => void
+  /** Opens the Lab Sheet only when the current result is a successful run. */
   setLabSheetOpen: (open: boolean) => void
 }
 
@@ -189,5 +190,5 @@ export const useCreaseStore = create<CreaseState>()((set, get) => ({
       },
     })),
   resetPractice: () => set({ practice: { correct: 0, total: 0 } }),
-  setLabSheetOpen: (labSheetOpen) => set({ labSheetOpen }),
+  setLabSheetOpen: (open) => set({ labSheetOpen: open && get().result?.ok === true }),
 }))

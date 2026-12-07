@@ -2,6 +2,8 @@ import { historyToCsv } from '@/engine/export'
 import type { SolverResult } from '@/engine/types'
 
 const CSV_FILE_NAME = 'crease-iterations.csv'
+/** Some browsers fetch the blob after `click()` returns, so the URL must outlive the click. */
+const REVOKE_DELAY_MS = 10_000
 
 /** Downloads the iteration table of a successful run as a CSV file. */
 export function downloadCsv(result: Extract<SolverResult, { ok: true }>): void {
@@ -13,5 +15,5 @@ export function downloadCsv(result: Extract<SolverResult, { ok: true }>): void {
   document.body.append(link)
   link.click()
   link.remove()
-  URL.revokeObjectURL(url)
+  setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS)
 }

@@ -55,7 +55,7 @@ describe('historyToCsv', () => {
         record.error,
       ]
       values.forEach((value, j) => {
-        if (value === null) expect(body[i][j]).toBe('')
+        if (value === null) expect(body[i][j]).toBe(j === 5 && i > 0 ? 'undefined' : '')
         else expect(Number(body[i][j])).toBe(value)
       })
       expect(body[i][8]).toBe(record.update)
@@ -66,6 +66,22 @@ describe('historyToCsv', () => {
     const stationary = success({ ...IDEAL_VALLEY, b: 4 })
     const last = rows(historyToCsv(stationary)).at(-1)
     expect(last).toEqual(['1', '0', '4', '2', '-4', '0', '4', '2', 'converged'])
+  })
+
+  it('marks an undefined slope at a kink', () => {
+    const kink = success({ ...IDEAL_VALLEY, expr: 'abs(x)', a: -1, b: 1 })
+    const last = rows(historyToCsv(kink)).at(-1)
+    expect(last?.[3]).toBe('0')
+    expect(last?.[5]).toBe('undefined')
+    expect(last?.[8]).toBe('converged')
+  })
+
+  it('keeps negative zero', () => {
+    const fake: Extract<SolverResult, { ok: true }> = {
+      ...result,
+      history: [{ ...result.history[1], fc: -0 }],
+    }
+    expect(rows(historyToCsv(fake))[1][4]).toBe('-0')
   })
 
   it('quotes a field that contains a comma or a quote', () => {
