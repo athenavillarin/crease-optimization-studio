@@ -1,0 +1,40 @@
+# Crease: team conventions
+
+Crease is a static web app that finds and visualizes a local min/max with the derivative-based
+Bisection Method. Grading is 70% functionality and accuracy, so correct math comes first.
+
+## Commands
+
+- `npm run dev`: start the app
+- `npm run typecheck`, `npm test`, `npm run build`: all three must pass before opening a PR
+- `npm run format`: format with Prettier
+
+## File ownership
+
+Edit only the files you own. If you need a change in someone else's file, ask them.
+
+| Owner                 | Files                                                                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tina (athenavillarin) | `src/engine/*`, `src/store/useCreaseStore.ts`, `LabSheetModal`                                                                              |
+| Shin (shanecanabo)    | `src/styles/tokens.css`, `index.html`, `SidebarNav`, `SolverToolbar`, `MathAnnotationBar`, `SolverView`, `FieldGuideView`                   |
+| Myrr (mirai-belle)    | `TimelineDock`, `GraphControls`, `PaperHingeFlap`, `ReferenceView`, `panViewport` / `zoomViewport` in `viewport.ts`, shortcuts in `App.tsx` |
+| Kye (ajileyk)         | `GraphPaperCanvas`, `src/utils/viewport.ts` (except `panViewport` / `zoomViewport`)                                                         |
+| Meydj (meagenotmage)  | `src/utils/formatters.ts`, `MarginNotes`, `IterationLedger`, `ResultsSummary`, `PracticeView`                                               |
+
+## Rules
+
+- `src/engine/types.ts` is the shared contract. Don't change it without asking Tina.
+- Only Tina edits the store. Ask for any new state or setter.
+- `src/engine` must not import React.
+- Parse expressions with the math.js AST only. Never use `eval()` or `Function`.
+- Until the real solver lands, build UI against `src/engine/mockResult.ts`.
+- Import from `src` through `@/`, e.g. `import { solve } from '@/engine/bisection'`.
+- Use tabular numerals (`tabular` class) for every number shown in the UI.
+
+## Git
+
+- One branch per task, e.g. `feat/graph-render`. Pull `main` before starting each day.
+- Small commits with short messages: `feat(graph): draw midpoint crease`.
+- Open a PR into `main`. Tina reviews and merges.
+- Comments are for documentation only. No notes about fixes or AI tools.
+- No "Co-Authored-By" or "Generated with" lines in commits or PRs.
