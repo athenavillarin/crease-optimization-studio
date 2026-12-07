@@ -103,25 +103,32 @@ function run({ expr, a: a0, b: b0, tol, objective, kMax }: SolverInput): SolverR
   const result = (fields: Omit<SolverSuccess, 'ok' | 'theoreticalBound' | 'warnings'>) =>
     ({ ok: true, theoreticalBound: bound, warnings, ...fields }) as SolverSuccess
 
-  // Endpoint slopes. A zero slope on the boundary is replaced by the one-sided slope inside.
+  // Endpoint slopes. A zero slope, or an undefined one at a kink, is replaced by the one-sided
+  // slope just inside the interval.
   const dfa = df(a0)
   const dfb = df(b0)
   const h0 = w0 * 1e-6
-  const signA = Math.abs(dfa) <= ZERO_SLOPE ? Math.sign(df(a0 + h0)) : Math.sign(dfa)
-  const signB = Math.abs(dfb) <= ZERO_SLOPE ? Math.sign(df(b0 - h0)) : Math.sign(dfb)
+  const flat = (slope: number) => !Number.isFinite(slope) || Math.abs(slope) <= ZERO_SLOPE
+  const signA = Math.sign(flat(dfa) ? df(a0 + h0) : dfa)
+  const signB = Math.sign(flat(dfb) ? df(b0 - h0) : dfb)
   const want = objective === 'minimize' ? { a: -1, b: 1 } : { a: 1, b: -1 }
 
   for (const [x, slope, sign, side] of [
     [a0, dfa, signA, 'a'],
     [b0, dfb, signB, 'b'],
   ] as const) {
-    if (!(Math.abs(slope) <= ZERO_SLOPE)) continue
-    warnings.push({
-      code: 'boundaryStationary',
-      message: `f′(${side}) = 0: a stationary point lies on the boundary at x = ${fmt(x)}.`,
-    })
+    if (!flat(slope)) continue
     // The endpoint is the optimum when f moves away from it in the objective's direction.
-    if (sign === -want[side]) {
+    const isOptimum = sign === -want[side]
+    if (Number.isFinite(slope) || isOptimum) {
+      warnings.push({
+        code: 'boundaryStationary',
+        message: Number.isFinite(slope)
+          ? `f′(${side}) = 0: a stationary point lies on the boundary at x = ${fmt(x)}.`
+          : `f′(${side}) is undefined: a corner of f lies on the boundary at x = ${fmt(x)}.`,
+      })
+    }
+    if (isOptimum) {
       return result({
         history: [initial],
         xStar: x,
