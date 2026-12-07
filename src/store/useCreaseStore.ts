@@ -1,6 +1,11 @@
 import { create } from 'zustand'
 import { solve as runBisection } from '@/engine/bisection'
-import { ExpressionError, parseExpression, polynomialToExpr } from '@/engine/parser'
+import {
+  ExpressionError,
+  parseExpression,
+  polynomialCoefficientsOf,
+  polynomialToExpr,
+} from '@/engine/parser'
 import { PRESETS } from '@/engine/presets'
 import type { ParsedFunction, SolverInput, SolverResult, View } from '@/engine/types'
 
@@ -41,9 +46,12 @@ export interface CreaseState {
 
   setView: (view: View) => void
   setInput: (patch: Partial<SolverInput>) => void
-  /** Switching to polynomial mode rebuilds `input.expr` from `coefficients`. */
+  /**
+   * Switching to polynomial mode reads coefficients from `input.expr` when it is a polynomial,
+   * and otherwise rebuilds `input.expr` from the stored `coefficients`.
+   */
   setInputMode: (mode: InputMode) => void
-  /** Stores coefficients and, when they are all finite, the polynomial they describe. */
+  /** Stores coefficients. In polynomial mode, also sets `input.expr` to their polynomial. */
   setCoefficients: (coefficients: number[]) => void
   /** Runs the solver on the current input and rewinds playback to Iteration 0. */
   solve: () => void
@@ -69,18 +77,28 @@ function parseState(expr: string): Pick<CreaseState, 'parsed' | 'parseError'> {
   }
 }
 
-/** Input and parse state for a set of polynomial coefficients. */
+/** Why `coefficients` cannot form a polynomial, or null when they can. */
+function coefficientError(coefficients: number[]): string | null {
+  try {
+    polynomialToExpr(coefficients)
+    return null
+  } catch (err) {
+    return err instanceof ExpressionError ? err.message : 'Invalid coefficients.'
+  }
+}
+
+/**
+ * Input and parse state for polynomial mode. Invalid coefficients clear `input.expr`, so the
+ * expression always describes what the builder shows.
+ */
 function coefficientState(
   coefficients: number[],
   input: SolverInput,
 ): Pick<CreaseState, 'input' | 'parsed' | 'parseError'> {
-  try {
-    const expr = polynomialToExpr(coefficients)
-    return { input: { ...input, expr }, ...parseState(expr) }
-  } catch (err) {
-    const message = err instanceof ExpressionError ? err.message : 'Invalid coefficients.'
-    return { input, parsed: null, parseError: message }
-  }
+  const error = coefficientError(coefficients)
+  if (error) return { input: { ...input, expr: '' }, parsed: null, parseError: error }
+  const expr = polynomialToExpr(coefficients)
+  return { input: { ...input, expr }, ...parseState(expr) }
 }
 
 /** True when the input has changed since the last `solve()`. */
@@ -97,7 +115,7 @@ export const useCreaseStore = create<CreaseState>()((set, get) => ({
   view: 'solver',
   input: initialInput,
   inputMode: 'expression',
-  coefficients: [1, -4, 0],
+  coefficients: polynomialCoefficientsOf(initialInput.expr) ?? [1, 0],
   ...parseState(initialInput.expr),
   result: import.meta.env.DEV ? runBisection(initialInput) : null,
   solvedInput: import.meta.env.DEV ? { ...initialInput } : null,
@@ -120,17 +138,23 @@ export const useCreaseStore = create<CreaseState>()((set, get) => ({
       ...(patch.expr !== undefined ? parseState(patch.expr) : {}),
     })),
   setInputMode: (inputMode) =>
-    set((s) =>
-      inputMode === 'polynomial'
-        ? { inputMode, ...coefficientState(s.coefficients, s.input) }
-        : { inputMode },
-    ),
+    set((s) => {
+      if (inputMode === 'expression') return { inputMode, ...parseState(s.input.expr) }
+      const coefficients = polynomialCoefficientsOf(s.input.expr)
+      if (coefficients) return { inputMode, coefficients }
+      return { inputMode, ...coefficientState(s.coefficients, s.input) }
+    }),
   setCoefficients: (coefficients) =>
-    set((s) => ({ coefficients, ...coefficientState(coefficients, s.input) })),
+    set((s) =>
+      s.inputMode === 'polynomial'
+        ? { coefficients, ...coefficientState(coefficients, s.input) }
+        : { coefficients },
+    ),
   solve: () => {
-    const { input, parseError } = get()
-    const result: SolverResult = parseError
-      ? { ok: false, error: { code: 'syntax', message: parseError } }
+    const { input, inputMode, coefficients } = get()
+    const error = inputMode === 'polynomial' ? coefficientError(coefficients) : null
+    const result: SolverResult = error
+      ? { ok: false, error: { code: 'syntax', message: error } }
       : runBisection(input)
     set({ result, solvedInput: { ...input }, activeIteration: 0, isPlaying: false })
   },

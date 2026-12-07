@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { ExpressionError, parseExpression, polynomialToExpr } from './parser'
+import {
+  ExpressionError,
+  parseExpression,
+  polynomialCoefficientsOf,
+  polynomialToExpr,
+} from './parser'
 import { PRESETS } from './presets'
 
 const near = (actual: number, expected: number) => expect(actual).toBeCloseTo(expected, 10)
@@ -54,6 +59,16 @@ describe('parseExpression values', () => {
       expect(f(x)).toBe(x * x - 4 * x)
       expect(df(x)).toBe(2 * x - 4)
     }
+  })
+
+  it('reads polynomial coefficients from an expression', () => {
+    expect(polynomialCoefficientsOf('x^2 - 4x')).toEqual([1, -4, 0])
+    expect(polynomialCoefficientsOf('-x^2 + 2*x + 3')).toEqual([-1, 2, 3])
+    expect(polynomialCoefficientsOf('5')).toEqual([5])
+    expect(polynomialCoefficientsOf('sin(x)')).toBeNull()
+    expect(polynomialCoefficientsOf('x(x+1)')).toBeNull()
+    expect(polynomialCoefficientsOf('y + 1')).toBeNull()
+    expect(polynomialCoefficientsOf('')).toBeNull()
   })
 
   it('parses every Field Guide preset', () => {

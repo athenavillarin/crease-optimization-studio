@@ -87,12 +87,54 @@ describe('parsing', () => {
 
 describe('polynomial builder', () => {
   it('converts coefficients into the expression', () => {
+    store().setInputMode('polynomial')
     store().setCoefficients([2, 0, -1])
     expect(store().input.expr).toBe('2*x^2 - 1')
     expect(store().parsed?.f(1)).toBe(1)
   })
 
+  it('leaves the expression alone outside polynomial mode', () => {
+    store().setInput({ expr: 'sin(x)' })
+    store().setCoefficients([1, 0])
+    expect(store().coefficients).toEqual([1, 0])
+    expect(store().input.expr).toBe('sin(x)')
+  })
+
+  it('starts with coefficients that match the initial expression', () => {
+    store().setInputMode('polynomial')
+    expect(store().input.expr).toBe(initial.input.expr)
+  })
+
+  it('reads coefficients from a polynomial expression without changing it', () => {
+    store().loadPreset('the-peak')
+    const { input } = store()
+    store().setInputMode('polynomial')
+    expect(store().coefficients).toEqual([-1, 2, 3])
+    expect(store().input).toEqual(input)
+    expect(selectIsStale(store())).toBe(false)
+  })
+
+  it('does not carry a coefficient error back into expression mode', () => {
+    store().setInputMode('polynomial')
+    store().setCoefficients([NaN, 1])
+    store().setInputMode('expression')
+    store().setInput({ expr: '(x - 1)^2' })
+    expect(store().parseError).toBeNull()
+    store().solve()
+    expect(store().result?.ok).toBe(true)
+  })
+
+  it('flags a failed polynomial solve as stale once the coefficients are fixed', () => {
+    store().setInputMode('polynomial')
+    store().setCoefficients([NaN, 1])
+    store().solve()
+    expect(store().result?.ok).toBe(false)
+    store().setCoefficients([1, 1])
+    expect(selectIsStale(store())).toBe(true)
+  })
+
   it('keeps the coefficients but reports non-finite ones', () => {
+    store().setInputMode('polynomial')
     store().setCoefficients([NaN, 1])
     expect(store().coefficients).toEqual([NaN, 1])
     expect(store().parsed).toBeNull()

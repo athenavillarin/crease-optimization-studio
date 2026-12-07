@@ -93,6 +93,18 @@ export function polynomialToExpr(coeffs: number[]): string {
   return terms.length === 0 ? '0' : terms.join(' ')
 }
 
+/**
+ * Coefficients [a_n, ..., a_1, a_0] of `expr` when it is a sum of terms c·x^k, otherwise null.
+ * Never throws: an invalid expression also returns null.
+ */
+export function polynomialCoefficientsOf(expr: string): number[] | null {
+  try {
+    return polynomialCoefficients(normalize(parseAndValidate(expr)))
+  } catch {
+    return null
+  }
+}
+
 function parseAndValidate(expr: string): MathNode {
   const text = expr.trim()
   if (text === '') throw new ExpressionError('Enter a function of x.')
