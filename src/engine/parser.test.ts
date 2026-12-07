@@ -34,6 +34,13 @@ describe('parseExpression values', () => {
     near(df(x), dfx)
   })
 
+  it('reads x(...), e(...) and pi(...) as multiplication', () => {
+    const { f, df } = parseExpression('x(x+1)')
+    expect(f(3)).toBe(12)
+    expect(df(3)).toBe(7)
+    near(parseExpression('pi(x+1)').f(1), 2 * Math.PI)
+  })
+
   it('reads 1/2x as (1/2)x', () => {
     expect(parseExpression('1/2x').f(4)).toBe(2)
   })

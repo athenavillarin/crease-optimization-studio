@@ -111,6 +111,7 @@ function validateNode(node: MathNode): void {
     }
   } else if (math.isFunctionNode(node)) {
     const name = node.fn.name
+    if (ALLOWED_SYMBOLS.has(name) && node.args.length === 1) return
     if (!math.isSymbolNode(node.fn) || !ALLOWED_FUNCTIONS.has(name)) {
       throw new ExpressionError(`Unsupported function: ${node.toString()}. Use ${FUNCTION_LIST}.`)
     }
@@ -131,12 +132,17 @@ function mapDeep(node: MathNode, fn: (node: MathNode) => MathNode): MathNode {
   return fn(node.map((child) => mapDeep(child, fn)))
 }
 
+/** Renames user functions to math.js names and reads `x(...)` as `x * (...)`. */
 function normalize(node: MathNode): MathNode {
-  return mapDeep(node, (n) =>
-    math.isFunctionNode(n) && n.fn.name in RENAMES
-      ? new math.FunctionNode(RENAMES[n.fn.name], n.args)
-      : n,
-  )
+  return mapDeep(node, (n) => {
+    if (!math.isFunctionNode(n)) return n
+    const name = n.fn.name
+    if (ALLOWED_SYMBOLS.has(name)) {
+      const factor = new math.ParenthesisNode(n.args[0])
+      return new math.OperatorNode('*', 'multiply', [new math.SymbolNode(name), factor], true)
+    }
+    return name in RENAMES ? new math.FunctionNode(RENAMES[name], n.args) : n
+  })
 }
 
 function compile(node: MathNode): (x: number) => number {
