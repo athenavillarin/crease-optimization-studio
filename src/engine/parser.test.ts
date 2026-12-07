@@ -149,6 +149,10 @@ describe('parseExpression LaTeX', () => {
     }
   })
 
+  it('writes products with pi implicitly', () => {
+    expect(parseExpression('pi*x').fTex).not.toContain('\\cdot')
+  })
+
   it('keeps the nested fraction for the sqrt derivative', () => {
     expect(parseExpression('sqrt(x)').dfTex).toContain('\\frac')
   })

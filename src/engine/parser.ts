@@ -189,6 +189,7 @@ function isExpandedPolynomial(node: MathNode): boolean {
 
 function isNumber(node: MathNode): boolean {
   if (math.isConstantNode(node)) return true
+  if (math.isSymbolNode(node)) return node.name === 'e' || node.name === 'pi'
   return math.isOperatorNode(node) && node.fn === 'unaryMinus' && isNumber(node.args[0])
 }
 
