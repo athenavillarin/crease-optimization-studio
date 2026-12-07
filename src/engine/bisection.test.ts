@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { theoreticalBound } from './bisection'
-import { MOCK_INPUT, MOCK_RESULT } from './mockResult'
+import { MOCK_INPUT, MOCK_RESULT, MOCK_STATIONARY, MOCK_STATIONARY_INPUT } from './mockResult'
 
 describe('theoreticalBound', () => {
   it('computes ceil(log2((b − a) / tol))', () => {
@@ -42,5 +42,12 @@ describe('MOCK_RESULT', () => {
 
   it('matches the theoretical bound', () => {
     expect(MOCK_RESULT.iterations).toBe(theoreticalBound(a, b, tol))
+  })
+})
+
+describe('MOCK_STATIONARY', () => {
+  it('starts from MOCK_STATIONARY_INPUT', () => {
+    const [first] = MOCK_STATIONARY.history
+    expect([first.a, first.b]).toEqual([MOCK_STATIONARY_INPUT.a, MOCK_STATIONARY_INPUT.b])
   })
 })

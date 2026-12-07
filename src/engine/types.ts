@@ -33,7 +33,10 @@ export interface IterationRecord {
   c: number | null
   fc: number | null
   dfc: number | null
-  /** Remaining width |b − a| = (b0 − a0) / 2^k. */
+  /**
+   * Width |b − a| after this iteration's update. Equals (b0 − a0) / 2^k unless the row is a
+   * stationary hit, where the bounds do not move.
+   */
   width: number
   /** Error bound |b − a| / 2 on the current midpoint estimate. */
   error: number | null

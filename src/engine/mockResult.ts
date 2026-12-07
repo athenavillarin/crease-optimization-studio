@@ -3,7 +3,7 @@
  * Values are exact bisection results for f(x) = x² − 4x (Ideal Valley lesson).
  *
  * - MOCK_RESULT: normal run on [0, 5], ε = 0.01, converges by tolerance in 9 iterations
- * - MOCK_STATIONARY: run on [0, 4] that hits f'(2) = 0 at iteration 1
+ * - MOCK_STATIONARY: run on [0, 4] (MOCK_STATIONARY_INPUT) that hits f'(2) = 0 at iteration 1
  * - MOCK_WARNING: MOCK_RESULT with a non-unimodal warning
  * - MOCK_ERROR: failed run with a domain error
  */
@@ -12,7 +12,9 @@ import type { IterationRecord, ParsedFunction, SolverInput, SolverResult } from 
 
 type SolverSuccess = Extract<SolverResult, { ok: true }>
 
-export const MOCK_INPUT: SolverInput = PRESETS[0].input
+export const MOCK_INPUT: SolverInput = { ...PRESETS[0].input }
+
+export const MOCK_STATIONARY_INPUT: SolverInput = { ...MOCK_INPUT, b: 4 }
 
 export const MOCK_PARSED: ParsedFunction = {
   f: (x) => x * x - 4 * x,
@@ -144,6 +146,7 @@ export const MOCK_STATIONARY: SolverSuccess = {
 
 export const MOCK_WARNING: SolverSuccess = {
   ...MOCK_RESULT,
+  history: MOCK_HISTORY.map((row) => ({ ...row })),
   warnings: [
     {
       code: 'nonUnimodal',

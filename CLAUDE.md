@@ -28,10 +28,12 @@ Edit only the files you own. If you need a change in someone else's file, ask th
 - `src/engine` must not import React.
 - Parse expressions with the math.js AST only. Never use `eval()` or `Function`.
 - Until the real solver lands, build UI against `src/engine/mockResult.ts`. The store starts
-  with `MOCK_RESULT`. To test other states, call `setResult` with `MOCK_STATIONARY` (exact
-  stationary hit), `MOCK_WARNING` (warning shown), `MOCK_ERROR` (failed run) or `null` (before
-  Solve). Use `MOCK_PARSED` for f, f′ and their LaTeX.
-- Import from `src` through `@/`, e.g. `import { solve } from '@/engine/bisection'`.
+  with `MOCK_RESULT` in dev only. To test other states, call `setResult` with `MOCK_STATIONARY`
+  (exact stationary hit; also `setInput(MOCK_STATIONARY_INPUT)`), `MOCK_WARNING` (warning
+  shown), `MOCK_ERROR` (failed run) or `null` (before Solve). Use `MOCK_PARSED` for f, f′ and
+  their LaTeX.
+- Import across folders through `@/`, e.g. `import { solve } from '@/engine/bisection'`. Files in
+  the same folder use `./`.
 - Use tabular numerals (`tabular` class) for every number shown in the UI.
 
 ## Git
