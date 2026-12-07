@@ -192,8 +192,13 @@ function countNodes(node: MathNode): number {
   return count
 }
 
+/**
+ * math.js joins implicit products with `~`, which TeX renders as a visible space. A plain space
+ * renders as nothing in math mode but still ends a command such as `\pi`, so `\pi x` stays valid.
+ */
 function toDisplayTex(node: MathNode): string {
-  return mapDeep(node, implicitConstantProduct).toTex({ ...TEX_OPTIONS, handler: constantTex })
+  const tex = mapDeep(node, implicitConstantProduct).toTex({ ...TEX_OPTIONS, handler: constantTex })
+  return tex.replace(/~/g, ' ')
 }
 
 /**

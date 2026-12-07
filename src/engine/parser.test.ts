@@ -144,7 +144,7 @@ describe('parseExpression LaTeX', () => {
 
   it('orders polynomials by descending power', () => {
     expect(parseExpression('3 + x^2').fTex.replace(/\s/g, '')).toMatch(/^\{x\}\^\{2\}\+3$/)
-    expect(parseExpression('-x^2 + 2x + 3').dfTex.replace(/[\s~]/g, '')).toBe('-2x+2')
+    expect(parseExpression('-x^2 + 2x + 3').dfTex.replace(/\s/g, '')).toBe('-2x+2')
   })
 
   it('orders a full degree-10 derivative by descending power', () => {
@@ -157,7 +157,7 @@ describe('parseExpression LaTeX', () => {
 
   it('combines like terms', () => {
     const { fTex, df } = parseExpression('x^2 + 3x + 2x^2 - x')
-    expect(fTex.replace(/[\s~]/g, '')).toBe('3{x}^{2}+2x')
+    expect(fTex.replace(/\s/g, '')).toBe('3{x}^{2}+2x')
     expect(df(1)).toBe(8)
   })
 
@@ -166,7 +166,23 @@ describe('parseExpression LaTeX', () => {
   })
 
   it('does not merge a constant with a negated term', () => {
-    expect(parseExpression('2*(-x)').fTex.replace(/\s/g, '')).not.toContain('2~-')
+    expect(parseExpression('2*(-x)').fTex.replace(/\s/g, '')).not.toContain('2-')
+  })
+
+  it('writes implicit products without a visible space', () => {
+    for (const expr of ['x^2 - 4*x', '2*sin(x)', 'pi*x', '3*x^4 - 4*x^3']) {
+      const { fTex, dfTex } = parseExpression(expr)
+      expect(fTex).not.toContain('~')
+      expect(dfTex).not.toContain('~')
+    }
+  })
+
+  it('keeps a command such as \\pi separate from the next symbol', () => {
+    expect(parseExpression('pi*x').fTex).toMatch(/\\pi\s+x/)
+  })
+
+  it('keeps parentheses in an implicit product', () => {
+    expect(parseExpression('2(x + 1)').fTex.replace(/\s/g, '')).toContain('\\left(x+1\\right)')
   })
 
   it('avoids e-notation for very small constants', () => {
