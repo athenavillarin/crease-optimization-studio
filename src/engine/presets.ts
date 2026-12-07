@@ -1,6 +1,6 @@
 import type { Preset } from './types'
 
-/** Field Guide lessons. Valid lessons come first, then pitfalls, one per solver outcome. */
+/** Field Guide lessons. Valid lessons come first, then one lesson per common pitfall. */
 export const PRESETS: Preset[] = [
   {
     id: 'ideal-valley',
