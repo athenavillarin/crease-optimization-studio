@@ -285,6 +285,7 @@ describe('Field Guide presets', () => {
 
   it('Double Valley warns and finds only the left valley', () => {
     const result = ok(run('double-valley'))
+    expect(result.stopReason).toBe('tolerance')
     expect(result.warnings.map((w) => w.code)).toContain('nonUnimodal')
     expect(Math.abs(result.xStar + Math.SQRT2)).toBeLessThanOrEqual(0.01)
   })
