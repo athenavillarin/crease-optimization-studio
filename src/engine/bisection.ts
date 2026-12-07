@@ -21,6 +21,12 @@ type Slope = (x: number) => number
 const ZERO_SLOPE = 1e-15
 const DEFAULT_K_MAX = 100
 const MAX_BOUND = 2000
+/** Interior points checked for domain errors, poles and extra sign changes (FR-2.4). */
+const SAMPLES = 200
+/** Neighbouring samples this large (relative to the largest) with opposite signs are refined. */
+const POLE_CANDIDATE = 0.1
+/** Final |f′| this many times the endpoint slopes means the run closed in on a pole. */
+const POLE_GROWTH = 100
 
 /**
  * Theoretical iteration count: the smallest k with (b − a) / 2^k ≤ tol.
@@ -58,13 +64,33 @@ function run({ expr, a: a0, b: b0, tol, objective, kMax }: SolverInput): SolverR
   }
   const limit = Number.isFinite(kMax) ? Math.max(1, Math.floor(kMax)) : DEFAULT_K_MAX
 
-  for (const x of [a0, b0]) {
-    if (!Number.isFinite(f(x)) || !Number.isFinite(df(x))) return undefinedAt(x)
-  }
+  const xs = Array.from({ length: SAMPLES + 2 }, (_, i) =>
+    i === SAMPLES + 1 ? b0 : a0 + ((b0 - a0) * i) / (SAMPLES + 1),
+  )
+  const fs = xs.map(f)
+  const dfs = xs.map(df)
+  // f′ may be NaN at a kink where f is defined; an infinite f′ is a vertical tangent or pole.
+  const bad = xs.findIndex((_, i) => !Number.isFinite(fs[i]) || Math.abs(dfs[i]) === Infinity)
+  if (bad !== -1) return undefinedAt(xs[bad])
+  const pole = findPole(f, xs, fs) ?? findPole(df, xs, dfs)
+  if (pole !== null) return poleNear(pole)
 
   const w0 = b0 - a0
   const bound = theoreticalBound(a0, b0, tol)
   const warnings: SolverWarning[] = []
+  const changes = countSignChanges(dfs)
+  if (changes > 1) {
+    warnings.push({
+      code: 'nonUnimodal',
+      message: `f′(x) changes sign ${changes} times on [a, b]. The result may be one of several local optima.`,
+    })
+  }
+  if (tol < 1e-14 || tol < 4 * Number.EPSILON * Math.max(Math.abs(a0), Math.abs(b0))) {
+    warnings.push({
+      code: 'tinyTolerance',
+      message: 'ε is near the limit of double precision; midpoints may stop separating.',
+    })
+  }
   const initial: IterationRecord = {
     k: 0,
     a: a0,
@@ -91,7 +117,7 @@ function run({ expr, a: a0, b: b0, tol, objective, kMax }: SolverInput): SolverR
     [a0, dfa, signA, 'a'],
     [b0, dfb, signB, 'b'],
   ] as const) {
-    if (Math.abs(slope) > ZERO_SLOPE) continue
+    if (!(Math.abs(slope) <= ZERO_SLOPE)) continue
     warnings.push({
       code: 'boundaryStationary',
       message: `f′(${side}) = 0: a stationary point lies on the boundary at x = ${fmt(x)}.`,
@@ -142,6 +168,8 @@ function run({ expr, a: a0, b: b0, tol, objective, kMax }: SolverInput): SolverR
   while (width > tol && k < limit) {
     const c = (a + b) / 2
     if (c <= a || c >= b) {
+      const earlier = warnings.findIndex((w) => w.code === 'tinyTolerance')
+      if (earlier !== -1) warnings.splice(earlier, 1)
       warnings.push({
         code: 'tinyTolerance',
         message: `Midpoints stopped separating at width ${fmt(width)}. Use a larger ε.`,
@@ -151,10 +179,24 @@ function run({ expr, a: a0, b: b0, tol, objective, kMax }: SolverInput): SolverR
     k++
     const fc = f(c)
     const dfc = df(c)
-    if (!Number.isFinite(fc) || !Number.isFinite(dfc)) return undefinedAt(c)
+    if (!Number.isFinite(fc)) return undefinedAt(c)
 
-    if (Math.abs(dfc) <= ZERO_SLOPE) {
-      history.push({ k, a, b, c, fc, dfc, width, error: width / 2, update: 'converged' })
+    // f′(c) = 0, or undefined at a kink such as |x| at 0: classify by the slopes on each side.
+    const kink = !Number.isFinite(dfc)
+    if (kink || Math.abs(dfc) <= ZERO_SLOPE) {
+      const stationaryClass = classifyStationary(df, c, b - a)
+      if (kink && stationaryClass === 'inflection') return undefinedAt(c)
+      history.push({
+        k,
+        a,
+        b,
+        c,
+        fc,
+        dfc: kink ? null : dfc,
+        width,
+        error: width / 2,
+        update: 'converged',
+      })
       return result({
         history,
         xStar: c,
@@ -162,7 +204,7 @@ function run({ expr, a: a0, b: b0, tol, objective, kMax }: SolverInput): SolverR
         iterations: k,
         finalWidth: width,
         stopReason: 'stationary',
-        stationaryClass: classifyStationary(df, c, b - a),
+        stationaryClass,
       })
     }
 
@@ -181,6 +223,12 @@ function run({ expr, a: a0, b: b0, tol, objective, kMax }: SolverInput): SolverR
       error: width / 2,
       update: keepRight ? 'a<-c' : 'b<-c',
     })
+  }
+
+  // Near a true optimum f′ shrinks toward 0; near a pole it blows up.
+  const startSlope = Math.max(Math.abs(dfs[0]), Math.abs(dfs[dfs.length - 1]), 1)
+  if (Math.min(Math.abs(df(a)), Math.abs(df(b))) > POLE_GROWTH * startSlope) {
+    return poleNear((a + b) / 2)
   }
 
   const xStar = (a + b) / 2
@@ -202,6 +250,61 @@ function classifyStationary(df: Slope, c: number, width: number): StationaryClas
   if (left < 0 && right > 0) return 'localMin'
   if (left > 0 && right < 0) return 'localMax'
   return 'inflection'
+}
+
+/** Sign changes of f′ across the samples, ignoring values indistinguishable from 0. */
+function countSignChanges(values: number[]): number {
+  let changes = 0
+  let previous = 0
+  for (const v of values) {
+    if (!Number.isFinite(v) || Math.abs(v) <= ZERO_SLOPE) continue
+    const sign = Math.sign(v)
+    if (previous !== 0 && sign !== previous) changes++
+    previous = sign
+  }
+  return changes
+}
+
+/**
+ * Finds a pole of g hidden between samples: neighbours with opposite signs and large values.
+ * Each candidate is refined by bisecting its sign change. At a root |g| shrinks; at a pole it
+ * grows. Returns the pole's approximate x, or null.
+ */
+function findPole(g: Slope, xs: number[], values: number[]): number | null {
+  const largest = Math.max(...values.filter(Number.isFinite).map(Math.abs))
+  for (let i = 0; i < xs.length - 1; i++) {
+    let lo = xs[i]
+    let hi = xs[i + 1]
+    let gLo = values[i]
+    let gHi = values[i + 1]
+    if (!Number.isFinite(gLo) || !Number.isFinite(gHi)) continue
+    const start = Math.min(Math.abs(gLo), Math.abs(gHi))
+    if (Math.sign(gLo) * Math.sign(gHi) >= 0 || start <= POLE_CANDIDATE * largest) continue
+
+    for (let step = 0; step < 60 && (lo + hi) / 2 > lo && (lo + hi) / 2 < hi; step++) {
+      const mid = (lo + hi) / 2
+      const gMid = g(mid)
+      if (Math.abs(gMid) === Infinity) return mid
+      // NaN is inconclusive (a kink, or f′ beside a pole of f): judge by growth so far.
+      if (Number.isNaN(gMid)) break
+      if (Math.sign(gMid) === Math.sign(gLo)) {
+        lo = mid
+        gLo = gMid
+      } else {
+        hi = mid
+        gHi = gMid
+      }
+    }
+    if (Math.min(Math.abs(gLo), Math.abs(gHi)) > start) return (lo + hi) / 2
+  }
+  return null
+}
+
+function poleNear(x: number): SolverResult {
+  return fail(
+    'domain',
+    `f(x) has a pole or jump near x ≈ ${fmt(x)}. Choose an interval that avoids it.`,
+  )
 }
 
 function undefinedAt(x: number): SolverResult {
