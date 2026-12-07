@@ -15,7 +15,7 @@ Edit only the files you own. If you need a change in someone else's file, ask th
 
 | Owner                 | Files                                                                                                                                       |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tina (athenavillarin) | `src/engine/*`, `src/store/useCreaseStore.ts`, `LabSheetModal`                                                                              |
+| Tina (athenavillarin) | `src/engine/*`, `src/store/useCreaseStore.ts`, `src/utils/download.ts`, `LabSheetModal`                                                     |
 | Shin (shanecanabo)    | `src/styles/tokens.css`, `index.html`, `SidebarNav`, `SolverToolbar`, `MathAnnotationBar`, `SolverView`, `FieldGuideView`                   |
 | Myrr (mirai-belle)    | `TimelineDock`, `GraphControls`, `PaperHingeFlap`, `ReferenceView`, `panViewport` / `zoomViewport` in `viewport.ts`, shortcuts in `App.tsx` |
 | Kye (ajileyk)         | `GraphPaperCanvas`, `src/utils/viewport.ts` (except `panViewport` / `zoomViewport`)                                                         |
