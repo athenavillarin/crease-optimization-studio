@@ -7,7 +7,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { PRESETS } from '@/engine/presets'
 import type { Preset, SolverInput, View } from '@/engine/types'
 import { useCreaseStore } from '@/store/useCreaseStore'
@@ -32,6 +32,7 @@ function matchActivePreset(input: SolverInput): Preset | null {
         preset.input.a === input.a &&
         preset.input.b === input.b &&
         preset.input.tol === input.tol &&
+        preset.input.kMax === input.kMax &&
         preset.input.objective === input.objective,
     ) ?? null
   )
@@ -94,18 +95,52 @@ export function SidebarNav() {
   const setView = useCreaseStore((s) => s.setView)
   const activeInput = useCreaseStore((s) => s.solvedInput ?? s.input)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
+  const drawerRef = useRef<HTMLDivElement>(null)
+  const closeButtonRef = useRef<HTMLButtonElement>(null)
 
   const activePreset = matchActivePreset(activeInput)
 
   useEffect(() => {
     if (!drawerOpen) return
+    const menuButton = menuButtonRef.current
+    closeButtonRef.current?.focus()
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setDrawerOpen(false)
+        return
+      }
+      if (event.key !== 'Tab' || !drawerRef.current) return
+      const focusable = drawerRef.current.querySelectorAll<HTMLElement>(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+      )
+      if (focusable.length === 0) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      const active = document.activeElement
+      if (event.shiftKey && (active === first || !drawerRef.current.contains(active))) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && (active === last || !drawerRef.current.contains(active))) {
+        event.preventDefault()
+        first.focus()
       }
     }
+
+    const desktop = window.matchMedia('(min-width: 960px)')
+    const handleBreakpoint = () => {
+      if (desktop.matches) setDrawerOpen(false)
+    }
+    handleBreakpoint()
+
     window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
+    desktop.addEventListener('change', handleBreakpoint)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      desktop.removeEventListener('change', handleBreakpoint)
+      if (!desktop.matches) menuButton?.focus()
+    }
   }, [drawerOpen])
 
   const handleSelectView = (nextView: View) => {
@@ -137,6 +172,7 @@ export function SidebarNav() {
         {/* Header */}
         <div className="flex h-14 items-center justify-center border-b border-hairline px-2 min-[960px]:h-auto min-[960px]:justify-start min-[960px]:px-4 min-[960px]:py-4">
           <button
+            ref={menuButtonRef}
             type="button"
             onClick={() => setDrawerOpen(true)}
             aria-label="Open navigation menu"
@@ -211,6 +247,7 @@ export function SidebarNav() {
             className="fixed inset-0 z-40 bg-ink/25"
           />
           <div
+            ref={drawerRef}
             id="mobile-nav-drawer"
             role="dialog"
             aria-modal="true"
@@ -228,6 +265,7 @@ export function SidebarNav() {
                 </div>
               </div>
               <button
+                ref={closeButtonRef}
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 aria-label="Close navigation menu"
