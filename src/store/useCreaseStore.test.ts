@@ -213,3 +213,25 @@ describe('lab sheet', () => {
     expect(store().labSheetOpen).toBe(false)
   })
 })
+
+describe('customViewport', () => {
+  const view = { xMin: 0, xMax: 1, yMin: 0, yMax: 1 }
+
+  it.each([
+    ['solve', () => store().solve()],
+    ['setResult', () => store().setResult(null)],
+    ['setView', () => store().setView('practice')],
+    ['setViewportMode', () => store().setViewportMode('loupe')],
+    ['a bound edit', () => store().setInput({ b: 9 })],
+  ])('is cleared by %s', (_, act) => {
+    store().setCustomViewport(view)
+    act()
+    expect(store().customViewport).toBeNull()
+  })
+
+  it('survives a tolerance edit', () => {
+    store().setCustomViewport(view)
+    store().setInput({ tol: 0.5 })
+    expect(store().customViewport).toEqual(view)
+  })
+})
