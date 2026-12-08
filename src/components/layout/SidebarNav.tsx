@@ -268,16 +268,16 @@ export function SidebarNav() {
     <>
       <nav
         aria-label="Main"
-        className="sticky top-0 flex h-screen w-14 shrink-0 flex-col border-r border-hairline bg-frame min-[960px]:w-56"
+        className="sticky top-0 flex h-screen w-12 shrink-0 flex-col border-r border-hairline bg-frame supports-[height:100dvh]:h-dvh sm:w-14 min-[960px]:w-56"
       >
         {/* Header */}
-        <div className="flex flex-col items-center gap-2 border-b border-hairline px-2 py-3 min-[960px]:flex-row min-[960px]:justify-start min-[960px]:px-4 min-[960px]:py-4">
+        <div className="flex flex-col items-center gap-1.5 border-b border-hairline px-1.5 py-2.5 sm:px-2 sm:py-3 min-[960px]:flex-row min-[960px]:justify-start min-[960px]:px-4 min-[960px]:py-4">
           <button
             type="button"
             onClick={() => handleSelectView('solver')}
             aria-label="Crease — go to Solver"
             title="Crease"
-            className="flex h-8 w-8 items-center justify-center rounded-md transition-colors duration-150 hover:bg-paper-active min-[960px]:hidden"
+            className="flex h-10 w-10 items-center justify-center rounded-md transition-colors duration-150 hover:bg-paper-active min-[960px]:hidden"
           >
             <CreaseLogoMark className="h-6 w-6 shrink-0" ariaLabel="Crease logo" />
           </button>
@@ -289,7 +289,7 @@ export function SidebarNav() {
             aria-label="Open navigation menu"
             aria-expanded={drawerOpen}
             aria-controls="mobile-nav-drawer"
-            className="flex h-9 w-9 items-center justify-center rounded-md text-ink transition-colors duration-150 hover:bg-paper-active min-[960px]:hidden"
+            className="flex h-10 w-10 items-center justify-center rounded-md text-ink transition-colors duration-150 hover:bg-paper-active min-[960px]:hidden"
           >
             <Menu size={18} aria-hidden="true" />
           </button>
@@ -308,7 +308,7 @@ export function SidebarNav() {
         </div>
 
         {/* View navigation */}
-        <ul className="flex flex-1 flex-col gap-1 p-2 min-[960px]:p-3">
+        <ul className="flex flex-1 flex-col gap-1 p-1.5 sm:p-2 min-[960px]:p-3">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon
             const isActive = view === item.view
@@ -319,7 +319,7 @@ export function SidebarNav() {
                   onClick={() => handleSelectView(item.view)}
                   aria-current={isActive ? 'page' : undefined}
                   title={item.label}
-                  className={`flex w-full items-center justify-center gap-2.5 rounded-md border px-2 py-2 text-sm transition-colors duration-150 min-[960px]:justify-start min-[960px]:px-3 ${
+                  className={`flex min-h-[40px] w-full items-center justify-center gap-2.5 rounded-md border px-2 py-2 text-sm transition-colors duration-150 min-[960px]:min-h-0 min-[960px]:justify-start min-[960px]:px-3 ${
                     isActive
                       ? 'border-hairline bg-paper-active font-medium text-ink shadow-[inset_2px_0_0_var(--accent)]'
                       : 'border-transparent text-ink-muted hover:bg-paper/60 hover:text-ink'
@@ -334,7 +334,7 @@ export function SidebarNav() {
         </ul>
 
         {/* Active Field Guide lesson footer */}
-        <div className="border-t border-hairline p-2 pb-5 min-[960px]:p-3 min-[960px]:pb-6">
+        <div className="border-t border-hairline p-1.5 pb-4 sm:p-2 sm:pb-5 min-[960px]:p-3 min-[960px]:pb-6">
           <div className="hidden min-[960px]:block">
             <ActiveLessonCard preset={activePreset} onSelect={handleOpenFieldGuide} />
           </div>
@@ -344,7 +344,7 @@ export function SidebarNav() {
             onClick={handleOpenFieldGuide}
             title={compactLessonLabel}
             aria-label={compactLessonLabel}
-            className="flex h-9 w-full items-center justify-center rounded-md border border-hairline bg-paper transition-colors duration-150 hover:border-hairline-strong hover:bg-paper-active min-[960px]:hidden"
+            className="flex h-10 w-full items-center justify-center rounded-md border border-hairline bg-paper transition-colors duration-150 hover:border-hairline-strong hover:bg-paper-active min-[960px]:hidden"
           >
             <span className={`h-2.5 w-2.5 rounded-full ${compactDotClass}`} aria-hidden="true" />
           </button>
@@ -365,7 +365,7 @@ export function SidebarNav() {
             role="dialog"
             aria-modal="true"
             aria-label="Navigation menu"
-            className="fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-hairline bg-frame"
+            className="fixed inset-y-0 left-0 z-50 flex w-64 max-w-[calc(100vw-2rem)] flex-col overflow-y-auto border-r border-hairline bg-frame"
           >
             <div className="flex items-center justify-between gap-2 border-b border-hairline px-4 py-4">
               <div className="flex items-center gap-2.5">
@@ -384,13 +384,13 @@ export function SidebarNav() {
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 aria-label="Close navigation menu"
-                className="flex h-8 w-8 items-center justify-center rounded-md text-ink-muted transition-colors duration-150 hover:bg-paper-active hover:text-ink"
+                className="flex h-10 w-10 items-center justify-center rounded-md text-ink-muted transition-colors duration-150 hover:bg-paper-active hover:text-ink"
               >
                 <X size={17} aria-hidden="true" />
               </button>
             </div>
 
-            <ul className="flex flex-1 flex-col gap-1 p-3">
+            <ul className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon
                 const isActive = view === item.view

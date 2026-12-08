@@ -57,11 +57,11 @@ export function MathAnnotationBar() {
     <section aria-label="Function and derivative" className="flex flex-col">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3.5 py-2.5 leading-normal">
         {rendered ? (
-          <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink">
             <div className="flex min-w-0 max-w-full items-center gap-2">
               <span className="shrink-0 select-none font-serif italic text-ink-muted">f(x) =</span>
               <span
-                className="max-w-full overflow-x-auto overflow-y-hidden py-1 leading-normal"
+                className="min-w-0 max-w-full overflow-x-auto overflow-y-hidden py-1 leading-normal"
                 dangerouslySetInnerHTML={{ __html: rendered.fHtml }}
               />
             </div>
@@ -71,7 +71,7 @@ export function MathAnnotationBar() {
             <div className="flex min-w-0 max-w-full items-center gap-2">
               <span className="shrink-0 select-none font-serif italic text-ink-muted">f′(x) =</span>
               <span
-                className="max-w-full overflow-x-auto overflow-y-hidden py-1 leading-normal"
+                className="min-w-0 max-w-full overflow-x-auto overflow-y-hidden py-1 leading-normal"
                 dangerouslySetInnerHTML={{ __html: rendered.dfHtml }}
               />
             </div>
@@ -83,7 +83,7 @@ export function MathAnnotationBar() {
         )}
 
         {(inlineError || warnings.length > 0) && (
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5 sm:w-auto">
             {inlineError && (
               <span
                 role="alert"
@@ -125,7 +125,7 @@ export function MathAnnotationBar() {
           <button
             type="button"
             onClick={handleFlipObjective}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded border border-danger/40 bg-paper-active px-2.5 py-1 text-xs font-medium text-danger transition-colors duration-150 hover:border-danger hover:bg-paper"
+            className="inline-flex min-h-[36px] w-full shrink-0 items-center justify-center gap-1.5 rounded border border-danger/40 bg-paper-active px-2.5 py-1 text-xs font-medium text-danger transition-colors duration-150 hover:border-danger hover:bg-paper sm:min-h-0 sm:w-auto"
           >
             <ArrowLeftRight size={13} aria-hidden="true" />
             <span>{flipLabel}</span>

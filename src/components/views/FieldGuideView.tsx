@@ -148,7 +148,7 @@ function MiniPlot({ preset, f }: { preset: Preset; f: ((x: number) => number) | 
       viewBox={`0 0 ${PLOT_WIDTH} ${PLOT_HEIGHT}`}
       role="img"
       aria-label={`Graph preview of ${preset.title}`}
-      className="block h-32 w-full select-none"
+      className="block aspect-[35/16] h-auto w-full select-none"
     >
       <defs>
         <clipPath id={clipId}>
@@ -314,12 +314,14 @@ export function FieldGuideView() {
   return (
     <section
       aria-label="Field Guide"
-      className="mx-auto flex w-full max-w-[1440px] flex-col gap-5 p-4 min-[960px]:p-6"
+      className="mx-auto flex w-full max-w-[1440px] min-w-0 flex-col gap-4 px-3 py-3 sm:gap-5 sm:px-5 sm:py-4 lg:px-6 lg:py-6"
     >
       <header className="flex flex-col gap-3 border-b border-hairline pb-4 min-[960px]:flex-row min-[960px]:items-end min-[960px]:justify-between">
         <div>
-          <h2 className="font-serif text-2xl font-semibold tracking-tight text-ink">Field Guide</h2>
-          <p className="mt-1 text-sm text-ink-muted">
+          <h2 className="font-serif text-xl font-semibold tracking-tight text-ink sm:text-2xl">
+            Field Guide
+          </h2>
+          <p className="mt-1 text-xs text-ink-muted sm:text-sm">
             Curated lessons illustrating clean convergence and classic Bisection Method pitfalls.
           </p>
         </div>
@@ -327,7 +329,7 @@ export function FieldGuideView() {
         <div
           role="group"
           aria-label="Filter lessons"
-          className="inline-flex self-start rounded-md border border-hairline bg-frame p-0.5"
+          className="grid w-full grid-cols-3 rounded-md border border-hairline bg-frame p-0.5 sm:inline-flex sm:w-auto sm:self-start"
         >
           {filterOptions.map((option) => {
             const active = filter === option.id
@@ -337,7 +339,7 @@ export function FieldGuideView() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setFilter(option.id)}
-                className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors duration-150 ${
+                className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors duration-150 sm:min-h-0 ${
                   active ? 'bg-paper-active text-ink shadow-xs' : 'text-ink-muted hover:text-ink'
                 }`}
               >
@@ -358,7 +360,7 @@ export function FieldGuideView() {
           return (
             <article
               key={preset.id}
-              className={`flex flex-col rounded-lg border bg-paper-active p-4 transition-colors duration-150 ${
+              className={`flex min-w-0 flex-col rounded-lg border bg-paper-active p-4 transition-colors duration-150 ${
                 isLoaded ? 'border-accent/60' : 'border-hairline'
               }`}
             >
@@ -390,7 +392,7 @@ export function FieldGuideView() {
                   </span>
                   {fHtml ? (
                     <span
-                      className="block min-w-0 max-w-full overflow-x-auto py-0.5"
+                      className="block min-w-0 max-w-full overflow-x-auto overflow-y-hidden py-1 leading-normal"
                       dangerouslySetInnerHTML={{ __html: fHtml }}
                     />
                   ) : (
@@ -422,7 +424,7 @@ export function FieldGuideView() {
                 <button
                   type="button"
                   onClick={() => loadPreset(preset.id)}
-                  className={`inline-flex w-full items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-sm font-medium transition-colors duration-150 ${
+                  className={`inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-sm font-medium transition-colors duration-150 sm:min-h-0 ${
                     isLoaded
                       ? 'border-hairline-strong bg-frame text-ink hover:bg-paper'
                       : 'border-accent bg-accent text-paper-active hover:bg-accent/90'
