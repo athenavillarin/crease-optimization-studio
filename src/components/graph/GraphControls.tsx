@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Layers as LayersIcon } from 'lucide-react'
+import { Check, ChevronDown, Layers as LayersIcon, Minus, Plus } from 'lucide-react'
 import {
   useEffect,
   useId,
@@ -7,7 +7,29 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent,
 } from 'react'
-import { useCreaseStore, type Layers, type ViewportMode } from '@/store/useCreaseStore'
+import {
+  selectIsStale,
+  useCreaseStore,
+  type Layers,
+  type ViewportMode,
+} from '@/store/useCreaseStore'
+import { autoViewport, zoomViewport } from '@/utils/viewport'
+
+const ZOOM_BUTTON =
+  'inline-flex h-6 min-w-6 items-center justify-center px-1.5 text-xs font-medium text-ink hover:bg-frame focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-paper-active'
+
+function zoomBy(factor: number) {
+  const s = useCreaseStore.getState()
+  const run = s.result?.ok && !selectIsStale(s) ? s.result : null
+  const current =
+    s.customViewport ??
+    autoViewport(s.parsed?.f ?? null, run, s.activeIteration, s.viewportMode, s.input)
+  const center = {
+    x: (current.xMin + current.xMax) / 2,
+    y: (current.yMin + current.yMax) / 2,
+  }
+  s.setCustomViewport(zoomViewport(current, factor, center))
+}
 
 const VIEWPORT_MODES: { mode: ViewportMode; label: string }[] = [
   { mode: 'full', label: 'Full' },
@@ -33,6 +55,8 @@ export function GraphControls() {
   const setViewportMode = useCreaseStore((s) => s.setViewportMode)
   const layers = useCreaseStore((s) => s.layers)
   const toggleLayer = useCreaseStore((s) => s.toggleLayer)
+  const customViewport = useCreaseStore((s) => s.customViewport)
+  const setCustomViewport = useCreaseStore((s) => s.setCustomViewport)
 
   const [layersOpen, setLayersOpen] = useState(false)
   const popoverRef = useRef<HTMLDivElement>(null)
@@ -140,6 +164,42 @@ export function GraphControls() {
             </button>
           )
         })}
+      </div>
+
+      <div
+        role="group"
+        aria-label="Zoom controls"
+        className="pointer-events-auto inline-flex divide-x divide-hairline overflow-hidden rounded-md border border-hairline bg-paper-active shadow-2xs"
+      >
+        <button
+          type="button"
+          aria-label="Zoom in"
+          title="Zoom in"
+          className={ZOOM_BUTTON}
+          onMouseDown={preventMouseFocus}
+          onClick={() => zoomBy(1.5)}
+        >
+          <Plus size={13} aria-hidden />
+        </button>
+        <button
+          type="button"
+          aria-label="Zoom out"
+          title="Zoom out"
+          className={ZOOM_BUTTON}
+          onMouseDown={preventMouseFocus}
+          onClick={() => zoomBy(1 / 1.5)}
+        >
+          <Minus size={13} aria-hidden />
+        </button>
+        <button
+          type="button"
+          className={ZOOM_BUTTON}
+          disabled={!customViewport}
+          onMouseDown={preventMouseFocus}
+          onClick={() => setCustomViewport(null)}
+        >
+          Reset View
+        </button>
       </div>
 
       <div ref={popoverRef} className="pointer-events-auto relative">
