@@ -1,7 +1,9 @@
+import { Download } from 'lucide-react'
 import type { StationaryClass, StopReason } from '@/engine/types'
 import { selectIsStale, useCreaseStore } from '@/store/useCreaseStore'
 import { downloadCsv } from '@/utils/download'
-import { formatNumber } from '@/utils/formatters'
+import { digitsForTolerance, formatNumber } from '@/utils/formatters'
+import { OpenLabSheetButton } from './LabSheetModal'
 
 const STOP_REASONS: Record<StopReason, string> = {
   tolerance: 'Tolerance reached',
@@ -16,13 +18,14 @@ const CLASSES: Record<StationaryClass, string> = {
   inflection: 'inflection, not an optimum',
 }
 
-const BUTTON = 'border border-ink px-3 py-1 font-medium hover:bg-paper-active'
+const BUTTON =
+  'inline-flex items-center gap-1.5 rounded-md border border-hairline bg-paper-active px-3 py-1.5 text-sm font-medium text-ink hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-2 disabled:cursor-not-allowed disabled:opacity-50'
 
 /** Final estimate, iteration counts, warnings and export actions. */
 export function ResultsSummary() {
   const result = useCreaseStore((s) => s.result)
   const isStale = useCreaseStore(selectIsStale)
-  const setLabSheetOpen = useCreaseStore((s) => s.setLabSheetOpen)
+  const digits = useCreaseStore((s) => (s.solvedInput ? digitsForTolerance(s.solvedInput.tol) : 6))
 
   return (
     <section
@@ -36,8 +39,6 @@ export function ResultsSummary() {
           Inputs have changed. Press Solve to update these results.
         </p>
       )}
-
-      {result === null && <p className="text-ink-muted">Press Solve to see the results.</p>}
 
       {result && !result.ok && (
         <p role="alert" className="border-2 border-accent bg-paper-active p-3">
@@ -54,8 +55,8 @@ export function ResultsSummary() {
 
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
             {[
-              ['x*', formatNumber(result.xStar)],
-              ['f(x*)', formatNumber(result.fxStar)],
+              ['x*', formatNumber(result.xStar, digits)],
+              ['f(x*)', formatNumber(result.fxStar, digits)],
               ['Iterations performed', String(result.iterations)],
               ['Theoretical bound N', String(result.theoreticalBound)],
               ['Final width', formatNumber(result.finalWidth)],
@@ -67,19 +68,23 @@ export function ResultsSummary() {
             ))}
           </dl>
 
-          {result.warnings.map((warning) => (
-            <p key={warning.code} className="border-l-2 border-accent pl-2">
+          {result.warnings.map((warning, i) => (
+            <p key={`${warning.code}-${i}`} className="border-l-2 border-accent pl-2">
               {warning.message}
             </p>
           ))}
 
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={BUTTON} onClick={() => downloadCsv(result)}>
+            <button
+              type="button"
+              className={BUTTON}
+              disabled={isStale}
+              onClick={() => downloadCsv(result)}
+            >
+              <Download size={16} aria-hidden />
               Download CSV
             </button>
-            <button type="button" className={BUTTON} onClick={() => setLabSheetOpen(true)}>
-              Open Lab Sheet
-            </button>
+            <OpenLabSheetButton />
           </div>
         </>
       )}
