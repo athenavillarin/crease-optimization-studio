@@ -249,11 +249,11 @@ export function SolverToolbar() {
     <section aria-label="Solver inputs" className="rounded-t-lg bg-paper-active px-3.5 py-3">
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
         {/* Row 1: Function input mode & expression / polynomial builder */}
-        <div className="flex flex-wrap items-start gap-2.5 sm:gap-3">
+        <div className="flex flex-wrap items-start gap-3">
           <div
             role="group"
             aria-label="Function input mode"
-            className="grid w-full shrink-0 grid-cols-2 rounded-md border border-hairline bg-frame p-0.5 sm:inline-flex sm:w-auto"
+            className="inline-flex shrink-0 rounded-md border border-hairline bg-frame p-0.5"
           >
             {INPUT_MODES.map((mode) => {
               const active = inputMode === mode.value
@@ -263,7 +263,7 @@ export function SolverToolbar() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setInputMode(mode.value)}
-                  className={`min-h-[36px] rounded px-2.5 py-1 text-xs font-medium transition-colors duration-150 sm:min-h-0 ${
+                  className={`rounded px-2.5 py-1 text-xs font-medium transition-colors duration-150 ${
                     active ? 'bg-paper-active text-ink shadow-xs' : 'text-ink-muted hover:text-ink'
                   }`}
                 >
@@ -274,9 +274,9 @@ export function SolverToolbar() {
           </div>
 
           {inputMode === 'expression' ? (
-            <div className="w-full min-w-0 sm:w-auto sm:flex-1">
+            <div className="min-w-[14rem] flex-1">
               <div
-                className={`flex min-h-[38px] items-center gap-2 rounded-md border bg-paper px-2.5 py-1.5 transition-colors duration-150 sm:min-h-0 ${
+                className={`flex items-center gap-2 rounded-md border bg-paper px-2.5 py-1.5 transition-colors duration-150 ${
                   parseError
                     ? 'border-danger'
                     : 'border-hairline focus-within:border-hairline-strong'
@@ -308,7 +308,7 @@ export function SolverToolbar() {
                     aria-haspopup="dialog"
                     aria-controls={helpPopoverId}
                     onClick={() => setHelpOpen((prev) => !prev)}
-                    className="flex h-7 w-7 items-center justify-center rounded text-ink-muted transition-colors duration-150 hover:bg-frame hover:text-ink sm:h-5 sm:w-5"
+                    className="flex h-5 w-5 items-center justify-center rounded text-ink-muted transition-colors duration-150 hover:bg-frame hover:text-ink"
                   >
                     <HelpCircle size={14} aria-hidden="true" />
                   </button>
@@ -318,7 +318,7 @@ export function SolverToolbar() {
                       id={helpPopoverId}
                       role="dialog"
                       aria-label="Supported expression syntax"
-                      className="absolute right-0 top-full z-30 mt-2 w-64 max-w-[calc(100vw-4.75rem)] rounded-md border border-hairline bg-paper-active p-3 text-xs text-ink shadow-sm"
+                      className="absolute right-0 top-full z-30 mt-2 w-64 rounded-md border border-hairline bg-paper-active p-3 text-xs text-ink shadow-sm"
                     >
                       <p className="font-medium text-ink">Supported syntax</p>
                       <p className="mt-1 text-ink-muted">
@@ -347,7 +347,7 @@ export function SolverToolbar() {
               )}
             </div>
           ) : (
-            <div className="w-full min-w-0 sm:w-auto sm:flex-1">
+            <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <div className="flex items-center gap-1.5">
                   <label htmlFor={degreeId} className="text-xs text-ink-muted">
@@ -357,7 +357,7 @@ export function SolverToolbar() {
                     id={degreeId}
                     value={currentDegree}
                     onChange={(e) => handleDegreeChange(Number(e.target.value))}
-                    className="tabular min-h-[36px] rounded-md border border-hairline bg-paper px-2 py-1.5 text-xs font-medium text-ink sm:min-h-0"
+                    className="tabular rounded-md border border-hairline bg-paper px-2 py-1.5 text-xs font-medium text-ink"
                   >
                     {degreeOptions.map((deg) => (
                       <option key={deg} value={deg}>
@@ -400,7 +400,7 @@ export function SolverToolbar() {
                           value={coeffDrafts[index] ?? '0'}
                           onChange={(e) => handleCoeffChange(index, e.target.value)}
                           onBlur={() => handleCoeffBlur(index)}
-                          className="tabular min-h-[36px] w-14 rounded-md border border-hairline bg-paper px-2 py-1 text-right font-mono text-sm text-ink focus:border-hairline-strong focus:outline-none sm:min-h-0"
+                          className="tabular w-14 rounded-md border border-hairline bg-paper px-2 py-1 text-right font-mono text-sm text-ink focus:border-hairline-strong focus:outline-none"
                         />
                         <TermVariable power={power} />
                       </div>
@@ -423,12 +423,12 @@ export function SolverToolbar() {
         </div>
 
         {/* Row 2: Objective, bracket bounds, tolerance, kMax, and Solve */}
-        <div className="flex flex-col gap-2.5 border-t border-hairline pt-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-hairline pt-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <div
               role="group"
               aria-label="Optimization objective"
-              className="grid w-full grid-cols-2 rounded-md border border-hairline bg-frame p-0.5 sm:inline-flex sm:w-auto"
+              className="inline-flex rounded-md border border-hairline bg-frame p-0.5"
             >
               {OBJECTIVES.map((item) => {
                 const active = input.objective === item.value
@@ -438,7 +438,7 @@ export function SolverToolbar() {
                     type="button"
                     aria-pressed={active}
                     onClick={() => setInput({ objective: item.value })}
-                    className={`min-h-[36px] rounded px-2.5 py-1 text-xs font-medium transition-colors duration-150 sm:min-h-0 ${
+                    className={`rounded px-2.5 py-1 text-xs font-medium transition-colors duration-150 ${
                       active
                         ? 'bg-paper-active text-ink shadow-xs'
                         : 'text-ink-muted hover:text-ink'
@@ -450,11 +450,11 @@ export function SolverToolbar() {
               })}
             </div>
 
-            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-              <div className="flex min-h-[38px] min-w-0 items-center gap-1.5 rounded-md border border-hairline bg-paper px-2 py-1 focus-within:border-hairline-strong sm:min-h-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1.5 rounded-md border border-hairline bg-paper px-2 py-1 focus-within:border-hairline-strong">
                 <label
                   htmlFor={aId}
-                  className="shrink-0 select-none font-serif italic text-xs text-ink-muted"
+                  className="select-none font-serif italic text-xs text-ink-muted"
                 >
                   a
                 </label>
@@ -465,14 +465,14 @@ export function SolverToolbar() {
                   value={aDraft}
                   onChange={(e) => handleBoundChange('a', e.target.value)}
                   onBlur={() => handleBoundBlur('a')}
-                  className="tabular w-full min-w-0 bg-transparent font-mono text-sm text-ink focus:outline-none sm:w-16"
+                  className="tabular w-16 bg-transparent font-mono text-sm text-ink focus:outline-none"
                 />
               </div>
 
-              <div className="flex min-h-[38px] min-w-0 items-center gap-1.5 rounded-md border border-hairline bg-paper px-2 py-1 focus-within:border-hairline-strong sm:min-h-0">
+              <div className="flex items-center gap-1.5 rounded-md border border-hairline bg-paper px-2 py-1 focus-within:border-hairline-strong">
                 <label
                   htmlFor={bId}
-                  className="shrink-0 select-none font-serif italic text-xs text-ink-muted"
+                  className="select-none font-serif italic text-xs text-ink-muted"
                 >
                   b
                 </label>
@@ -483,14 +483,14 @@ export function SolverToolbar() {
                   value={bDraft}
                   onChange={(e) => handleBoundChange('b', e.target.value)}
                   onBlur={() => handleBoundBlur('b')}
-                  className="tabular w-full min-w-0 bg-transparent font-mono text-sm text-ink focus:outline-none sm:w-16"
+                  className="tabular w-16 bg-transparent font-mono text-sm text-ink focus:outline-none"
                 />
               </div>
 
-              <div className="flex min-h-[38px] min-w-0 items-center gap-1.5 rounded-md border border-hairline bg-paper px-2 py-1 focus-within:border-hairline-strong sm:min-h-0">
+              <div className="flex items-center gap-1.5 rounded-md border border-hairline bg-paper px-2 py-1 focus-within:border-hairline-strong">
                 <label
                   htmlFor={tolId}
-                  className="shrink-0 select-none font-serif italic text-xs text-ink-muted"
+                  className="select-none font-serif italic text-xs text-ink-muted"
                 >
                   ε
                 </label>
@@ -501,11 +501,11 @@ export function SolverToolbar() {
                   value={tolDraft}
                   onChange={(e) => handleBoundChange('tol', e.target.value)}
                   onBlur={() => handleBoundBlur('tol')}
-                  className="tabular w-full min-w-0 bg-transparent font-mono text-sm text-ink focus:outline-none sm:w-20"
+                  className="tabular w-20 bg-transparent font-mono text-sm text-ink focus:outline-none"
                 />
               </div>
 
-              <div ref={kMaxRef} className="relative min-w-0">
+              <div ref={kMaxRef} className="relative">
                 <button
                   type="button"
                   aria-expanded={kMaxOpen}
@@ -513,7 +513,7 @@ export function SolverToolbar() {
                   aria-controls={kMaxPopoverId}
                   onClick={() => setKMaxOpen((prev) => !prev)}
                   title="Maximum iterations safeguard"
-                  className="tabular inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-md border border-hairline bg-paper px-2 py-1.5 text-xs text-ink-muted transition-colors duration-150 hover:border-hairline-strong hover:text-ink sm:min-h-0 sm:w-auto"
+                  className="tabular inline-flex items-center gap-1.5 rounded-md border border-hairline bg-paper px-2 py-1.5 text-xs text-ink-muted transition-colors duration-150 hover:border-hairline-strong hover:text-ink"
                 >
                   <Settings2 size={13} aria-hidden="true" />
                   <span>
@@ -526,7 +526,7 @@ export function SolverToolbar() {
                     id={kMaxPopoverId}
                     role="dialog"
                     aria-label="Iteration limit"
-                    className="absolute right-0 top-full z-30 mt-1.5 w-48 max-w-[calc(100vw-4.75rem)] rounded-md border border-hairline bg-paper-active p-2.5 shadow-sm sm:left-0 sm:right-auto"
+                    className="absolute left-0 top-full z-30 mt-1.5 w-48 rounded-md border border-hairline bg-paper-active p-2.5 shadow-sm"
                   >
                     <label htmlFor={kMaxId} className="block text-xs font-medium text-ink">
                       Max iterations (k<sub className="text-[10px]">max</sub>)
@@ -538,7 +538,7 @@ export function SolverToolbar() {
                       value={kMaxDraft}
                       onChange={(e) => handleKMaxChange(e.target.value)}
                       onBlur={handleKMaxBlur}
-                      className="tabular mt-1.5 min-h-[36px] w-full rounded-md border border-hairline bg-paper px-2 py-1 font-mono text-sm text-ink focus:border-hairline-strong focus:outline-none sm:min-h-0"
+                      className="tabular mt-1.5 w-full rounded-md border border-hairline bg-paper px-2 py-1 font-mono text-sm text-ink focus:border-hairline-strong focus:outline-none"
                     />
                   </div>
                 )}
@@ -548,7 +548,7 @@ export function SolverToolbar() {
 
           <button
             type="submit"
-            className={`inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-md border px-4 py-1.5 text-sm font-medium text-paper-active transition-colors duration-150 sm:min-h-0 sm:w-auto ${
+            className={`inline-flex items-center gap-2 rounded-md border px-4 py-1.5 text-sm font-medium text-paper-active transition-colors duration-150 ${
               needsSolve
                 ? 'border-accent bg-accent hover:bg-accent/90'
                 : 'border-ink bg-ink hover:bg-ink/90'

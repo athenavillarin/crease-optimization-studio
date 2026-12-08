@@ -20,19 +20,19 @@ export function SolverView() {
   const setView = useCreaseStore((s) => s.setView)
 
   return (
-    <div className="mx-auto flex w-full max-w-[1440px] min-w-0 flex-col gap-3.5 px-3 py-3 sm:gap-4 sm:px-5 sm:py-4 lg:px-6 lg:py-5">
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 p-4 min-[960px]:p-5">
       {/* Unboxed editorial header */}
       <header className="px-0.5">
-        <h2 className="font-serif text-xl font-semibold tracking-tight text-ink sm:text-2xl">
+        <h2 className="font-serif text-2xl font-semibold tracking-tight text-ink">
           Bisection Solver
         </h2>
-        <p className="mt-0.5 text-xs text-ink-muted sm:text-sm">
+        <p className="mt-0.5 text-sm text-ink-muted">
           Locate local minima or maxima on [a, b] by halving the interval using the sign of f′(x).
         </p>
       </header>
 
       {/* Unified workbench sheet: SolverToolbar + MathAnnotationBar */}
-      <div className="min-w-0 rounded-lg border border-hairline bg-paper-active">
+      <div className="rounded-lg border border-hairline bg-paper-active">
         <SolverToolbar />
         <div className="rounded-b-lg border-t border-hairline bg-paper">
           <MathAnnotationBar />
@@ -61,7 +61,7 @@ export function SolverView() {
       {result === null ? (
         <section
           aria-label="Getting started"
-          className="min-w-0 rounded-lg border border-hairline bg-paper-active p-4 sm:p-5"
+          className="rounded-lg border border-hairline bg-paper-active p-5"
         >
           <div className="flex flex-col gap-4 min-[960px]:flex-row min-[960px]:items-center min-[960px]:justify-between">
             <div className="min-w-0">
@@ -75,11 +75,11 @@ export function SolverView() {
               </ol>
             </div>
 
-            <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => loadPreset(PRESETS[0].id)}
-                className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-md border border-accent bg-accent px-3 py-1.5 text-sm font-medium text-paper-active transition-colors duration-150 hover:bg-accent/90 sm:min-h-0 sm:w-auto"
+                className="inline-flex items-center gap-1.5 rounded-md border border-accent bg-accent px-3 py-1.5 text-sm font-medium text-paper-active transition-colors duration-150 hover:bg-accent/90"
               >
                 <Play size={14} aria-hidden="true" />
                 <span>Load Ideal Valley</span>
@@ -87,7 +87,7 @@ export function SolverView() {
               <button
                 type="button"
                 onClick={() => setView('fieldGuide')}
-                className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-md border border-hairline-strong bg-paper px-3 py-1.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-frame sm:min-h-0 sm:w-auto"
+                className="inline-flex items-center gap-1.5 rounded-md border border-hairline-strong bg-paper px-3 py-1.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-frame"
               >
                 <Compass size={14} aria-hidden="true" />
                 <span>Browse Field Guide</span>
@@ -96,20 +96,20 @@ export function SolverView() {
           </div>
         </section>
       ) : (
-        <div className="flex min-w-0 flex-col gap-2.5">
+        <div className="flex flex-col gap-2.5">
           {isStale && (
             <div
               role="status"
               className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning/35 bg-warning-surface px-3 py-2 text-xs text-warning"
             >
-              <div className="flex min-w-0 items-center gap-2">
+              <div className="flex items-center gap-2">
                 <AlertTriangle size={14} aria-hidden="true" className="shrink-0" />
                 <span>Inputs changed — Press Solve to update results.</span>
               </div>
               <button
                 type="button"
                 onClick={solve}
-                className="inline-flex min-h-[34px] w-full items-center justify-center gap-1 rounded border border-warning/40 bg-paper-active px-2.5 py-0.5 text-xs font-medium text-warning transition-colors duration-150 hover:border-warning hover:bg-paper sm:min-h-0 sm:w-auto"
+                className="inline-flex items-center gap-1 rounded border border-warning/40 bg-paper-active px-2.5 py-0.5 text-xs font-medium text-warning transition-colors duration-150 hover:border-warning hover:bg-paper"
               >
                 Press Solve
               </button>
