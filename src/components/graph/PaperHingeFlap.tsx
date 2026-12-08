@@ -25,7 +25,18 @@ interface FoldLayout {
   deriv: PlotBox | null
 }
 
+/** A fold in data coordinates; converted to pixels at render so layout changes keep it running. */
 interface FoldState {
+  id: number
+  side: 'left' | 'right'
+  xStart: number
+  xEnd: number
+  /** Bracket on screen before the step, which frames the fold in Loupe mode. */
+  prevA: number
+  prevB: number
+}
+
+interface FoldPx {
   id: number
   side: 'left' | 'right'
   leftPx: number
@@ -62,7 +73,7 @@ function PlotFlap({
   onComplete,
 }: {
   box: PlotBox
-  fold: FoldState | null
+  fold: FoldPx | null
   onComplete?: () => void
 }) {
   return (
@@ -147,13 +158,20 @@ export function PaperHingeFlap() {
 
   const validRun = result !== null && result.ok && !isStale ? result : null
   const idx = validRun ? Math.min(Math.max(activeIteration, 0), validRun.history.length - 1) : 0
+  const animate = shading && !prefersReducedMotion
+  const animateRef = useRef(animate)
+  animateRef.current = animate
+
+  useEffect(() => {
+    if (!animate) setFold(null)
+  }, [animate])
 
   useLayoutEffect(() => {
     const prev = prevRef.current
     const isSingleForwardStep = validRun !== null && prev.result === validRun && idx === prev.k + 1
     prevRef.current = { result: validRun, k: idx }
 
-    if (!isSingleForwardStep || !shading || prefersReducedMotion) {
+    if (!isSingleForwardStep || !animateRef.current) {
       setFold(null)
       return
     }
@@ -165,28 +183,30 @@ export function PaperHingeFlap() {
       return
     }
 
-    const a0 = validRun.history[0].a
-    const b0 = validRun.history[0].b
+    const side: 'left' | 'right' = rec.update === 'a<-c' ? 'left' : 'right'
+    seqRef.current += 1
+    setFold({
+      id: seqRef.current,
+      side,
+      xStart: side === 'left' ? prevRec.a : rec.c,
+      xEnd: side === 'left' ? rec.c : prevRec.b,
+      prevA: prevRec.a,
+      prevB: prevRec.b,
+    })
+  }, [validRun, idx])
+
+  const foldPx = useMemo<FoldPx | null>(() => {
+    if (!fold || !validRun) return null
     const viewport =
       viewportMode === 'loupe'
-        ? fitViewport(null, rec.a, rec.b, { xPadFraction: 0.45 })
-        : fitViewport(null, a0, b0, { xPadFraction: 0.22 })
-
+        ? fitViewport(null, fold.prevA, fold.prevB, { xPadFraction: 0.45 })
+        : fitViewport(null, validRun.history[0].a, validRun.history[0].b, { xPadFraction: 0.22 })
     const scales = createScales(viewport, { width: layout.main.width, height: 1 })
-    const side: 'left' | 'right' = rec.update === 'a<-c' ? 'left' : 'right'
-    const xStart = side === 'left' ? prevRec.a : rec.c
-    const xEnd = side === 'left' ? rec.c : prevRec.b
-    const leftPx = scales.x(xStart)
-    const widthPx = scales.x(xEnd) - leftPx
-
-    if (!Number.isFinite(leftPx) || !Number.isFinite(widthPx) || widthPx < 1) {
-      setFold(null)
-      return
-    }
-
-    seqRef.current += 1
-    setFold({ id: seqRef.current, side, leftPx, widthPx })
-  }, [validRun, idx, viewportMode, shading, prefersReducedMotion, layout.main.width])
+    const leftPx = scales.x(fold.xStart)
+    const widthPx = scales.x(fold.xEnd) - leftPx
+    if (!Number.isFinite(leftPx) || !Number.isFinite(widthPx) || widthPx < 1) return null
+    return { id: fold.id, side: fold.side, leftPx, widthPx }
+  }, [fold, validRun, viewportMode, layout.main.width])
 
   const clearFold = fold ? () => setFold((curr) => (curr?.id === fold.id ? null : curr)) : undefined
 
@@ -198,8 +218,8 @@ export function PaperHingeFlap() {
         showDerivative ? 'h-[578px]' : 'h-[458px]'
       }`}
     >
-      <PlotFlap box={layout.main} fold={fold} onComplete={clearFold} />
-      {layout.deriv && <PlotFlap box={layout.deriv} fold={fold} />}
+      <PlotFlap box={layout.main} fold={foldPx} onComplete={clearFold} />
+      {layout.deriv && <PlotFlap box={layout.deriv} fold={foldPx} />}
     </div>
   )
 }
