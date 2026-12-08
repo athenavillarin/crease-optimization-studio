@@ -22,7 +22,7 @@ const PLOT_TOP = TOP_CLEARANCE + RULER_HEIGHT
 const MARGIN_LEFT = 60
 const MARGIN_RIGHT = 24
 const MARGIN_BOTTOM = 36
-const DERIVATIVE_GAP = 24
+const DERIVATIVE_GAP = 22
 const CURVE_SAMPLES = 320
 const TANGENT_LENGTH_PX = 88
 
@@ -64,7 +64,7 @@ function computeLayout(size: PlotSize, showDerivative: boolean): PlotLayout {
   }
 
   const available = Math.max(120, totalPlotHeight - DERIVATIVE_GAP)
-  const mainHeight = Math.round(available * 0.65)
+  const mainHeight = Math.round(available * 0.68)
   const derivHeight = available - mainHeight
   const mainTop = PLOT_TOP
   const mainBottom = mainTop + mainHeight
@@ -95,7 +95,12 @@ function safeEval(fn: (x: number) => number, x: number): number | null {
 }
 
 function minorTickStep(majorStep: number, pxPerUnit: number): number | null {
-  if (!Number.isFinite(majorStep) || majorStep <= 0 || !Number.isFinite(pxPerUnit) || pxPerUnit <= 0) {
+  if (
+    !Number.isFinite(majorStep) ||
+    majorStep <= 0 ||
+    !Number.isFinite(pxPerUnit) ||
+    pxPerUnit <= 0
+  ) {
     return null
   }
   const exponent = Math.floor(Math.log10(majorStep))
@@ -133,7 +138,12 @@ function formatCoord(value: number, digits = 5): string {
   return String(Number(value.toPrecision(digits)))
 }
 
-function buildPaths(segments: Point[][], scales: Scales, xOffset: number, yOffset: number): string[] {
+function buildPaths(
+  segments: Point[][],
+  scales: Scales,
+  xOffset: number,
+  yOffset: number,
+): string[] {
   const paths: string[] = []
   for (const seg of segments) {
     if (seg.length < 2) continue
@@ -462,9 +472,8 @@ export function GraphPaperCanvas() {
   const showActiveBoundLabels =
     validRun !== null &&
     rec !== null &&
-    idx >= 1 &&
     layers.labels &&
-    (viewportMode === 'loupe' || pxActiveB - pxActiveA >= 56)
+    (viewportMode === 'loupe' || pxActiveB - pxActiveA >= 50)
 
   const showStatusError =
     parsed !== null && result !== null && !result.ok && !isStale ? result.error.message : null
@@ -907,12 +916,23 @@ export function GraphPaperCanvas() {
                 const bText = `b=${formatCoord(rec.b, 4)}`
                 const aW = pillWidth(aText)
                 const bW = pillWidth(bText)
-                const aX = clampRectX(pxActiveA + 4, aW, layout.left, layout.right)
-                const bX = clampRectX(pxActiveB - bW - 4, bW, layout.left, layout.right)
-                const showA = pxActiveA >= layout.left + 8 && pxActiveA <= layout.right - aW - 8
+                const fitsInside = pxActiveB - pxActiveA >= aW + bW + 14
+                const aX = clampRectX(
+                  fitsInside ? pxActiveA + 4 : pxActiveA - aW - 4,
+                  aW,
+                  layout.left,
+                  layout.right,
+                )
+                const bX = clampRectX(
+                  fitsInside ? pxActiveB - bW - 4 : pxActiveB + 4,
+                  bW,
+                  layout.left,
+                  layout.right,
+                )
+                const showA = pxActiveA >= layout.left - 4 && pxActiveA <= layout.right - aW - 4
                 const showB =
-                  pxActiveB >= layout.left + bW + 8 &&
-                  pxActiveB <= layout.right - 8 &&
+                  pxActiveB >= layout.left + bW + 4 &&
+                  pxActiveB <= layout.right + 4 &&
                   (!showA || bX >= aX + aW + 6)
                 return (
                   <g>
@@ -1198,6 +1218,22 @@ export function GraphPaperCanvas() {
                   strokeWidth={1.25}
                 />
               )}
+              {prevCreases.map((cVal, i) => {
+                const px = toMainX(cVal)
+                return (
+                  <line
+                    key={`dprev-${i}-${cVal}`}
+                    x1={px}
+                    y1={layout.derivTop}
+                    x2={px}
+                    y2={layout.derivBottom}
+                    stroke="var(--ink-muted)"
+                    strokeOpacity={0.3}
+                    strokeWidth={1}
+                    strokeDasharray="3 3"
+                  />
+                )
+              })}
               {derivCurvePaths.map((d, i) => (
                 <path
                   key={`df-seg-${i}`}

@@ -148,8 +148,7 @@ export function sampleCurve(
     if (current.length > 0 && count >= 8 && totalSpan > 0) {
       const prev = current[current.length - 1]
       const jump = Math.abs(pt.y - prev.y)
-      const prevStep =
-        current.length >= 2 ? Math.abs(prev.y - current[current.length - 2].y) : jump
+      const prevStep = current.length >= 2 ? Math.abs(prev.y - current[current.length - 2].y) : jump
       const nextPt = i + 1 < raw.length ? raw[i + 1] : null
       const nextStep = nextPt && Number.isFinite(nextPt.y) ? Math.abs(nextPt.y - pt.y) : jump
 
