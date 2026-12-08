@@ -32,19 +32,76 @@ export function createScales(viewport: Viewport, size: PlotSize): Scales {
   }
 }
 
+function isValidViewport(v: Viewport): boolean {
+  return (
+    Number.isFinite(v.xMin) &&
+    Number.isFinite(v.xMax) &&
+    Number.isFinite(v.yMin) &&
+    Number.isFinite(v.yMax) &&
+    v.xMin < v.xMax &&
+    v.yMin < v.yMax
+  )
+}
+
 /** Shifts the viewport by a pixel drag delta. */
 export function panViewport(
-  _viewport: Viewport,
-  _dxPx: number,
-  _dyPx: number,
-  _size: PlotSize,
+  viewport: Viewport,
+  dxPx: number,
+  dyPx: number,
+  size: PlotSize,
 ): Viewport {
-  throw new Error('TODO')
+  if (
+    !isValidViewport(viewport) ||
+    !Number.isFinite(dxPx) ||
+    !Number.isFinite(dyPx) ||
+    !Number.isFinite(size.width) ||
+    !Number.isFinite(size.height) ||
+    size.width <= 0 ||
+    size.height <= 0
+  ) {
+    return { ...viewport }
+  }
+
+  const xSpan = viewport.xMax - viewport.xMin
+  const ySpan = viewport.yMax - viewport.yMin
+  if (!Number.isFinite(xSpan) || !Number.isFinite(ySpan)) {
+    return { ...viewport }
+  }
+
+  // Dragging right (+dxPx) pulls earlier x values into view; dragging down (+dyPx) pulls higher y.
+  const dxData = -(dxPx / size.width) * xSpan
+  const dyData = (dyPx / size.height) * ySpan
+
+  const next: Viewport = {
+    xMin: viewport.xMin + dxData,
+    xMax: viewport.xMax + dxData,
+    yMin: viewport.yMin + dyData,
+    yMax: viewport.yMax + dyData,
+  }
+  return isValidViewport(next) ? next : { ...viewport }
 }
 
 /** Zooms by `factor` (> 1 zooms in) around a fixed data-space anchor. */
-export function zoomViewport(_viewport: Viewport, _factor: number, _anchor: Point): Viewport {
-  throw new Error('TODO')
+export function zoomViewport(viewport: Viewport, factor: number, anchor: Point): Viewport {
+  if (
+    !isValidViewport(viewport) ||
+    !Number.isFinite(factor) ||
+    factor <= 0 ||
+    !Number.isFinite(anchor.x) ||
+    !Number.isFinite(anchor.y)
+  ) {
+    return { ...viewport }
+  }
+  if (factor === 1) return { ...viewport }
+
+  const inv = 1 / factor
+  const next: Viewport = {
+    xMin: anchor.x + (viewport.xMin - anchor.x) * inv,
+    xMax: anchor.x + (viewport.xMax - anchor.x) * inv,
+    yMin: anchor.y + (viewport.yMin - anchor.y) * inv,
+    yMax: anchor.y + (viewport.yMax - anchor.y) * inv,
+  }
+  return isValidViewport(next) ? next : { ...viewport }
 }
 
 /** Picks a readable tick step (1, 2, 5 × 10ⁿ) for a span and target tick count. */
