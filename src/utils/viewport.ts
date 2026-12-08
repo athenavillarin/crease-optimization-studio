@@ -188,10 +188,11 @@ export function fitViewport(
   const lo = hasValidRange ? xMin : -5
   const hi = hasValidRange ? xMax : 5
 
+  const mid = (lo + hi) / 2
   const xSpan = Math.max(hi - lo, 1e-9)
-  const xPad = xSpan * xPadFraction
-  const vxMin = lo - xPad
-  const vxMax = hi + xPad
+  const halfWidth = xSpan * (0.5 + xPadFraction)
+  const vxMin = mid - halfWidth
+  const vxMax = mid + halfWidth
 
   if (!f) {
     return { xMin: vxMin, xMax: vxMax, yMin: -5, yMax: 5 }
