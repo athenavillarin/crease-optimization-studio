@@ -169,9 +169,9 @@ export function LabSheetModal() {
   )
 }
 
-/** Opens the Lab Sheet. Disabled until there is a successful run to export. */
+/** Opens the Lab Sheet. Disabled until there is a successful, up-to-date run to export. */
 export function OpenLabSheetButton() {
-  const canOpen = useCreaseStore((s) => s.result?.ok === true)
+  const canOpen = useCreaseStore((s) => s.result?.ok === true && !selectIsStale(s))
   const setLabSheetOpen = useCreaseStore((s) => s.setLabSheetOpen)
   return (
     <button
