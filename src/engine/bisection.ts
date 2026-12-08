@@ -19,8 +19,10 @@ type Slope = (x: number) => number
 
 /** |f′(c)| at or below this counts as an exact stationary point. */
 const ZERO_SLOPE = 1e-15
-const DEFAULT_K_MAX = 100
-const MAX_BOUND = 2000
+/** Iteration limit used when the input kMax is not a finite number. */
+export const DEFAULT_K_MAX = 100
+/** Largest value `theoreticalBound` returns. */
+export const MAX_BOUND = 2000
 /** Interior points checked for domain errors, poles and extra sign changes (FR-2.4). */
 const SAMPLES = 200
 /** Neighbouring samples this large (relative to the largest) with opposite signs are refined. */
@@ -39,6 +41,16 @@ export function theoreticalBound(a: number, b: number, tol: number): number {
     k++
   }
   return k
+}
+
+/** The iteration limit `solve` enforces for a given kMax input. */
+export function resolveKMax(kMax: number): number {
+  return Number.isFinite(kMax) ? Math.max(1, Math.floor(kMax)) : DEFAULT_K_MAX
+}
+
+/** True when ε is near double precision relative to the bracket endpoints. */
+export function isTinyTolerance(a: number, b: number, tol: number): boolean {
+  return tol < 1e-14 || tol < 4 * Number.EPSILON * Math.max(Math.abs(a), Math.abs(b))
 }
 
 /** Runs the derivative-based bisection method for optimization. */
@@ -60,7 +72,7 @@ function run({ expr, a: a0, b: b0, tol, objective, kMax }: SolverInput): SolverR
   if (!Number.isFinite(tol) || tol <= 0) {
     return fail('nonPositiveTol', 'Tolerance ε must be greater than 0.')
   }
-  const limit = Number.isFinite(kMax) ? Math.max(1, Math.floor(kMax)) : DEFAULT_K_MAX
+  const limit = resolveKMax(kMax)
 
   const xs = Array.from({ length: SAMPLES + 2 }, (_, i) =>
     i === SAMPLES + 1 ? b0 : a0 + ((b0 - a0) * i) / (SAMPLES + 1),
@@ -83,7 +95,7 @@ function run({ expr, a: a0, b: b0, tol, objective, kMax }: SolverInput): SolverR
       message: `f′(x) changes sign ${changes} times on [a, b]. The result may be one of several local optima.`,
     })
   }
-  if (tol < 1e-14 || tol < 4 * Number.EPSILON * Math.max(Math.abs(a0), Math.abs(b0))) {
+  if (isTinyTolerance(a0, b0, tol)) {
     warnings.push({
       code: 'tinyTolerance',
       message: 'ε is near the limit of double precision; midpoints may stop separating.',
