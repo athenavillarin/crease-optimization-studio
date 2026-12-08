@@ -4,7 +4,7 @@ import { useId, useMemo, useState } from 'react'
 import { parseExpression } from '@/engine/parser'
 import { PRESETS } from '@/engine/presets'
 import type { ParsedFunction, Preset, SolverInput } from '@/engine/types'
-import { useCreaseStore } from '@/store/useCreaseStore'
+import { selectIsStale, useCreaseStore } from '@/store/useCreaseStore'
 import { formatNumber } from '@/utils/formatters'
 import {
   createScales,
@@ -275,7 +275,8 @@ function MiniPlot({ preset, f }: { preset: Preset; f: ((x: number) => number) | 
 
 /** Grid of Field Guide lesson cards with mini plots and Load Lesson actions. */
 export function FieldGuideView() {
-  const activeInput = useCreaseStore((s) => s.solvedInput ?? s.input)
+  const solvedInput = useCreaseStore((s) => s.solvedInput)
+  const isStale = useCreaseStore(selectIsStale)
   const loadPreset = useCreaseStore((s) => s.loadPreset)
   const [filter, setFilter] = useState<GuideFilter>('all')
 
@@ -350,7 +351,7 @@ export function FieldGuideView() {
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {visibleCards.map(({ preset, indexLabel, f, fHtml }) => {
-          const isLoaded = isPresetActive(preset, activeInput)
+          const isLoaded = solvedInput !== null && !isStale && isPresetActive(preset, solvedInput)
           const isValid = preset.tag === 'valid'
           const objectiveLabel = preset.input.objective === 'minimize' ? 'Minimize' : 'Maximize'
 
@@ -389,7 +390,7 @@ export function FieldGuideView() {
                   </span>
                   {fHtml ? (
                     <span
-                      className="max-w-full overflow-x-auto py-0.5"
+                      className="block min-w-0 max-w-full overflow-x-auto py-0.5"
                       dangerouslySetInnerHTML={{ __html: fHtml }}
                     />
                   ) : (
