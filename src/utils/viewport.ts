@@ -32,17 +32,6 @@ export function createScales(viewport: Viewport, size: PlotSize): Scales {
   }
 }
 
-function isValidViewport(v: Viewport): boolean {
-  return (
-    Number.isFinite(v.xMin) &&
-    Number.isFinite(v.xMax) &&
-    Number.isFinite(v.yMin) &&
-    Number.isFinite(v.yMax) &&
-    v.xMin < v.xMax &&
-    v.yMin < v.yMax
-  )
-}
-
 /** Shifts the viewport by a pixel drag delta. */
 export function panViewport(
   viewport: Viewport,
@@ -50,6 +39,13 @@ export function panViewport(
   dyPx: number,
   size: PlotSize,
 ): Viewport {
+  const isValidViewport = (v: Viewport) =>
+    Number.isFinite(v.xMin) &&
+    Number.isFinite(v.xMax) &&
+    Number.isFinite(v.yMin) &&
+    Number.isFinite(v.yMax) &&
+    v.xMin < v.xMax &&
+    v.yMin < v.yMax
   if (
     !isValidViewport(viewport) ||
     !Number.isFinite(dxPx) ||
@@ -83,6 +79,13 @@ export function panViewport(
 
 /** Zooms by `factor` (> 1 zooms in) around a fixed data-space anchor. */
 export function zoomViewport(viewport: Viewport, factor: number, anchor: Point): Viewport {
+  const isValidViewport = (v: Viewport) =>
+    Number.isFinite(v.xMin) &&
+    Number.isFinite(v.xMax) &&
+    Number.isFinite(v.yMin) &&
+    Number.isFinite(v.yMax) &&
+    v.xMin < v.xMax &&
+    v.yMin < v.yMax
   if (
     !isValidViewport(viewport) ||
     !Number.isFinite(factor) ||
