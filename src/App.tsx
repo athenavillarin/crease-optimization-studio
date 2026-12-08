@@ -1,6 +1,7 @@
 import { useEffect, type ComponentType } from 'react'
 import { togglePlayback } from '@/components/graph/TimelineDock'
 import { SidebarNav } from '@/components/layout/SidebarNav'
+import { SOLVER_FORM_ID } from '@/components/layout/SolverToolbar'
 import { LabSheetModal } from '@/components/panels/LabSheetModal'
 import { FieldGuideView } from '@/components/views/FieldGuideView'
 import { PracticeView } from '@/components/views/PracticeView'
@@ -59,7 +60,9 @@ export function App() {
         if (isInteractiveControl(target)) return
         if (isEditableTarget(target) && !isTextInput(target)) return
         e.preventDefault()
-        state.solve()
+        const form = document.getElementById(SOLVER_FORM_ID)
+        if (form instanceof HTMLFormElement) form.requestSubmit()
+        else state.solve()
         return
       }
 

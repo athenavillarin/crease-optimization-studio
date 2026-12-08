@@ -7,7 +7,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { PRESETS } from '@/engine/presets'
 import type { Preset, SolverInput, View } from '@/engine/types'
 import { useCreaseStore } from '@/store/useCreaseStore'
@@ -38,24 +38,125 @@ function matchActivePreset(input: SolverInput): Preset | null {
   )
 }
 
-/** Minimal geometric folded-paper mark for the Crease brand header. */
-function CreaseMark() {
+/** Folded 'C' sheet brand mark echoing folded 5mm graph paper and the bisection crease. */
+function CreaseLogoMark({
+  className = 'h-8 w-8 shrink-0',
+  ariaLabel,
+}: {
+  className?: string
+  ariaLabel?: string
+}) {
+  const topGridId = useId()
+  const bottomGridId = useId()
+
+  const topFlapPath = 'M8.5 13.2C11.2 6.8 18.2 5.6 33 6.2L27.5 13.2C20.5 12.8 14.5 12.8 8.5 13.2Z'
+  const bottomFlapPath =
+    'M8.5 26.8C14.5 27.2 20.5 27.2 25.8 26.5C25.8 29 25.4 31.4 24.5 33.8C13.5 34.2 10 31.5 8.5 26.8Z'
+
   return (
     <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
+      viewBox="0 0 40 40"
       fill="none"
-      aria-hidden="true"
-      className="shrink-0"
+      role={ariaLabel ? 'img' : undefined}
+      aria-label={ariaLabel}
+      aria-hidden={ariaLabel ? undefined : true}
+      className={className}
     >
+      <defs>
+        <pattern
+          id={topGridId}
+          width="3.6"
+          height="3.6"
+          patternUnits="userSpaceOnUse"
+          patternTransform="skewX(-18)"
+        >
+          <path
+            d="M3.6 0H0V3.6"
+            stroke="var(--accent-2, #64748B)"
+            strokeOpacity="0.26"
+            strokeWidth="0.55"
+          />
+        </pattern>
+        <pattern
+          id={bottomGridId}
+          width="3.6"
+          height="3.6"
+          patternUnits="userSpaceOnUse"
+          patternTransform="skewX(16)"
+        >
+          <path
+            d="M3.6 0H0V3.6"
+            stroke="var(--accent-2, #64748B)"
+            strokeOpacity="0.26"
+            strokeWidth="0.55"
+          />
+        </pattern>
+      </defs>
+
+      {/* Interior terracotta curve */}
       <path
-        d="M4 5.5L12 3.5L20 5.5V18.5L12 20.5L4 18.5V5.5Z"
-        stroke="var(--ink)"
-        strokeWidth="1.5"
+        d="M16.5 13C12.2 15.2 12.2 24.8 16.5 27L9.5 28.5C5.8 24.5 5.8 15.5 9.5 11.5Z"
+        fill="var(--accent, #D95D39)"
+        stroke="var(--ink, #1A2840)"
+        strokeWidth="1.75"
         strokeLinejoin="round"
+        strokeLinecap="round"
       />
-      <path d="M12 3.5V20.5" stroke="var(--accent)" strokeWidth="1.5" strokeLinecap="round" />
+
+      {/* Top ivory graph-paper limb */}
+      <path d={topFlapPath} fill="var(--paper, #FBF9F5)" />
+      <path
+        d={topFlapPath}
+        fill={`url(#${topGridId})`}
+        stroke="var(--ink, #1A2840)"
+        strokeWidth="1.75"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+
+      {/* Upper corner curl folding down and inward */}
+      <path
+        d="M25 12.2C27.5 12.2 29.4 11.6 30.8 9.8L24.8 16.6L23.2 14.4Z"
+        fill="var(--paper, #FBF9F5)"
+        stroke="var(--ink, #1A2840)"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      <path d="M24.2 13.8L28.6 11.4L24.8 15.8Z" fill="var(--vellum)" />
+
+      {/* Bottom ivory graph-paper limb */}
+      <path d={bottomFlapPath} fill="var(--paper, #FBF9F5)" />
+      <path
+        d={bottomFlapPath}
+        fill={`url(#${bottomGridId})`}
+        stroke="var(--ink, #1A2840)"
+        strokeWidth="1.75"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+
+      {/* Lower corner curl revealing terracotta lining */}
+      <path
+        d="M25.8 26.5L31.5 29.8C29.5 32.8 27 33.8 24.5 33.8C25.4 31.4 25.8 29 25.8 26.5Z"
+        fill="var(--accent, #D95D39)"
+        stroke="var(--ink, #1A2840)"
+        strokeWidth="1.75"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+
+      {/* Bisection halving axis */}
+      <line
+        x1="20"
+        y1="1.5"
+        x2="20"
+        y2="38.5"
+        stroke="var(--ink, #1A2840)"
+        strokeWidth="0.9"
+        strokeDasharray="2 1.5"
+        strokeOpacity="0.55"
+      />
     </svg>
   )
 }
@@ -170,7 +271,17 @@ export function SidebarNav() {
         className="sticky top-0 flex h-screen w-14 shrink-0 flex-col border-r border-hairline bg-frame min-[960px]:w-56"
       >
         {/* Header */}
-        <div className="flex h-14 items-center justify-center border-b border-hairline px-2 min-[960px]:h-auto min-[960px]:justify-start min-[960px]:px-4 min-[960px]:py-4">
+        <div className="flex flex-col items-center gap-2 border-b border-hairline px-2 py-3 min-[960px]:flex-row min-[960px]:justify-start min-[960px]:px-4 min-[960px]:py-4">
+          <button
+            type="button"
+            onClick={() => handleSelectView('solver')}
+            aria-label="Crease — go to Solver"
+            title="Crease"
+            className="flex h-8 w-8 items-center justify-center rounded-md transition-colors duration-150 hover:bg-paper-active min-[960px]:hidden"
+          >
+            <CreaseLogoMark className="h-6 w-6 shrink-0" ariaLabel="Crease logo" />
+          </button>
+
           <button
             ref={menuButtonRef}
             type="button"
@@ -184,12 +295,14 @@ export function SidebarNav() {
           </button>
 
           <div className="hidden min-[960px]:flex min-[960px]:items-center min-[960px]:gap-2.5">
-            <CreaseMark />
+            <CreaseLogoMark className="h-8 w-8 shrink-0" />
             <div className="min-w-0">
               <h1 className="font-serif text-xl font-semibold leading-tight tracking-tight text-ink">
                 Crease
               </h1>
-              <p className="text-xs text-ink-muted">Bisection Studio</p>
+              <p className="font-sans text-[10px] font-medium uppercase tracking-[0.12em] text-ink-muted">
+                Bisection Studio
+              </p>
             </div>
           </div>
         </div>
@@ -256,12 +369,14 @@ export function SidebarNav() {
           >
             <div className="flex items-center justify-between gap-2 border-b border-hairline px-4 py-4">
               <div className="flex items-center gap-2.5">
-                <CreaseMark />
+                <CreaseLogoMark className="h-7 w-7 shrink-0" />
                 <div>
                   <p className="font-serif text-xl font-semibold leading-tight tracking-tight text-ink">
                     Crease
                   </p>
-                  <p className="text-xs text-ink-muted">Bisection Studio</p>
+                  <p className="font-sans text-[10px] font-medium uppercase tracking-[0.12em] text-ink-muted">
+                    Bisection Studio
+                  </p>
                 </div>
               </div>
               <button

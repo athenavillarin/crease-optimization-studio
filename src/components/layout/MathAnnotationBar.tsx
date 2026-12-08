@@ -1,10 +1,25 @@
 import katex from 'katex'
 import { AlertCircle, AlertTriangle, ArrowLeftRight } from 'lucide-react'
 import { useMemo } from 'react'
-import type { Objective } from '@/engine/types'
+import type { Objective, SolverError, SolverWarning } from '@/engine/types'
 import { selectIsStale, useCreaseStore } from '@/store/useCreaseStore'
 
-/** Typeset f(x) | f′(x) strip with compact validation and warning banners. */
+const ERROR_LABELS: Record<SolverError['code'], string> = {
+  invalidOrder: 'Invalid bounds',
+  nonPositiveTol: 'Invalid tolerance',
+  syntax: 'Syntax error',
+  domain: 'Domain error',
+  noSignChange: 'No sign change',
+  wrongObjective: 'Objective mismatch',
+}
+
+const WARNING_LABELS: Record<SolverWarning['code'], string> = {
+  nonUnimodal: 'Non-unimodal',
+  boundaryStationary: 'Boundary stationary',
+  tinyTolerance: 'Tiny tolerance',
+}
+
+/** Typeset f(x) | f′(x) strip with inline status cues and wrong-objective quick switch. */
 export function MathAnnotationBar() {
   const parsed = useCreaseStore((s) => s.parsed)
   const parseError = useCreaseStore((s) => s.parseError)
@@ -32,18 +47,21 @@ export function MathAnnotationBar() {
     solve()
   }
 
-  const showSolverError = !parseError && result !== null && !result.ok && !isStale
-  const showWarnings = result !== null && result.ok && !isStale && result.warnings.length > 0
+  const freshSolverError =
+    !parseError && result !== null && !result.ok && !isStale ? result.error : null
+  const isWrongObjective = freshSolverError?.code === 'wrongObjective'
+  const inlineError = freshSolverError && !isWrongObjective ? freshSolverError : null
+  const warnings = !parseError && result !== null && result.ok && !isStale ? result.warnings : []
 
   return (
-    <section aria-label="Function and derivative" className="flex flex-col gap-2">
-      <div className="rounded-lg border border-hairline bg-paper px-3.5 py-2">
+    <section aria-label="Function and derivative" className="flex flex-col">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3.5 py-2.5 leading-normal">
         {rendered ? (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-ink">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink">
             <div className="flex min-w-0 max-w-full items-center gap-2">
               <span className="shrink-0 select-none font-serif italic text-ink-muted">f(x) =</span>
               <span
-                className="max-w-full overflow-x-auto py-0.5"
+                className="max-w-full overflow-x-auto overflow-y-hidden py-1 leading-normal"
                 dangerouslySetInnerHTML={{ __html: rendered.fHtml }}
               />
             </div>
@@ -53,63 +71,67 @@ export function MathAnnotationBar() {
             <div className="flex min-w-0 max-w-full items-center gap-2">
               <span className="shrink-0 select-none font-serif italic text-ink-muted">f′(x) =</span>
               <span
-                className="max-w-full overflow-x-auto py-0.5"
+                className="max-w-full overflow-x-auto overflow-y-hidden py-1 leading-normal"
                 dangerouslySetInnerHTML={{ __html: rendered.dfHtml }}
               />
             </div>
           </div>
         ) : (
-          <p className="text-xs text-ink-muted">
+          <p className="py-0.5 text-xs text-ink-muted">
             Enter a valid expression in x to preview f(x) and f′(x).
           </p>
         )}
+
+        {(inlineError || warnings.length > 0) && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {inlineError && (
+              <span
+                role="alert"
+                className="inline-flex items-start gap-1.5 rounded border border-danger/30 bg-danger-surface px-2 py-0.5 text-xs text-danger"
+              >
+                <AlertCircle size={13} aria-hidden="true" className="mt-px shrink-0" />
+                <span className="tabular">
+                  <span className="font-medium">{ERROR_LABELS[inlineError.code]}:</span>{' '}
+                  {inlineError.message}
+                </span>
+              </span>
+            )}
+
+            {warnings.map((warning, i) => (
+              <span
+                key={`${warning.code}-${i}`}
+                role="status"
+                className="inline-flex items-start gap-1.5 rounded border border-warning/30 bg-warning-surface px-2 py-0.5 text-xs text-warning"
+              >
+                <AlertTriangle size={13} aria-hidden="true" className="mt-px shrink-0" />
+                <span className="tabular">
+                  <span className="font-medium">{WARNING_LABELS[warning.code]}:</span>{' '}
+                  {warning.message}
+                </span>
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
-      {parseError && (
+      {isWrongObjective && freshSolverError && (
         <div
           role="alert"
-          className="flex items-center gap-2 rounded-md border border-danger/30 bg-danger-surface px-3 py-1.5 text-xs text-danger"
-        >
-          <AlertCircle size={14} aria-hidden="true" className="shrink-0" />
-          <span className="tabular">{parseError}</span>
-        </div>
-      )}
-
-      {showSolverError && result && !result.ok && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-danger/30 bg-danger-surface px-3 py-2 text-xs text-danger"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-b-lg border-t border-hairline bg-danger-surface/70 px-3.5 py-2 text-xs text-danger"
         >
           <div className="flex min-w-0 items-center gap-2">
             <AlertCircle size={14} aria-hidden="true" className="shrink-0" />
-            <span className="tabular">{result.error.message}</span>
+            <span className="tabular">{freshSolverError.message}</span>
           </div>
 
-          {result.error.code === 'wrongObjective' && (
-            <button
-              type="button"
-              onClick={handleFlipObjective}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded border border-danger/40 bg-paper-active px-2.5 py-1 text-xs font-medium text-danger transition-colors duration-150 hover:border-danger hover:bg-paper"
-            >
-              <ArrowLeftRight size={13} aria-hidden="true" />
-              <span>{flipLabel}</span>
-            </button>
-          )}
-        </div>
-      )}
-
-      {showWarnings && result && result.ok && (
-        <div className="flex flex-col gap-1.5">
-          {result.warnings.map((warning, i) => (
-            <div
-              key={`${warning.code}-${i}`}
-              role="status"
-              className="tabular flex items-center gap-2 rounded-md border border-warning/30 bg-warning-surface px-3 py-1.5 text-xs text-warning"
-            >
-              <AlertTriangle size={14} aria-hidden="true" className="shrink-0" />
-              <span>{warning.message}</span>
-            </div>
-          ))}
+          <button
+            type="button"
+            onClick={handleFlipObjective}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded border border-danger/40 bg-paper-active px-2.5 py-1 text-xs font-medium text-danger transition-colors duration-150 hover:border-danger hover:bg-paper"
+          >
+            <ArrowLeftRight size={13} aria-hidden="true" />
+            <span>{flipLabel}</span>
+          </button>
         </div>
       )}
     </section>
