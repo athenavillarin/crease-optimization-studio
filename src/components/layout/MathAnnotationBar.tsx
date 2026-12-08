@@ -87,12 +87,13 @@ export function MathAnnotationBar() {
             {inlineError && (
               <span
                 role="alert"
-                title={inlineError.message}
-                aria-label={inlineError.message}
-                className="inline-flex items-center gap-1.5 rounded border border-danger/30 bg-danger-surface px-2 py-0.5 text-xs font-medium text-danger"
+                className="inline-flex items-start gap-1.5 rounded border border-danger/30 bg-danger-surface px-2 py-0.5 text-xs text-danger"
               >
-                <AlertCircle size={13} aria-hidden="true" className="shrink-0" />
-                <span>{ERROR_LABELS[inlineError.code]}</span>
+                <AlertCircle size={13} aria-hidden="true" className="mt-px shrink-0" />
+                <span className="tabular">
+                  <span className="font-medium">{ERROR_LABELS[inlineError.code]}:</span>{' '}
+                  {inlineError.message}
+                </span>
               </span>
             )}
 
@@ -100,12 +101,13 @@ export function MathAnnotationBar() {
               <span
                 key={`${warning.code}-${i}`}
                 role="status"
-                title={warning.message}
-                aria-label={warning.message}
-                className="inline-flex items-center gap-1.5 rounded border border-warning/30 bg-warning-surface px-2 py-0.5 text-xs font-medium text-warning"
+                className="inline-flex items-start gap-1.5 rounded border border-warning/30 bg-warning-surface px-2 py-0.5 text-xs text-warning"
               >
-                <AlertTriangle size={13} aria-hidden="true" className="shrink-0" />
-                <span>{WARNING_LABELS[warning.code]}</span>
+                <AlertTriangle size={13} aria-hidden="true" className="mt-px shrink-0" />
+                <span className="tabular">
+                  <span className="font-medium">{WARNING_LABELS[warning.code]}:</span>{' '}
+                  {warning.message}
+                </span>
               </span>
             ))}
           </div>
