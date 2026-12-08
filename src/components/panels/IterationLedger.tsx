@@ -1,6 +1,6 @@
 import type { IterationRecord } from '@/engine/types'
 import { selectIsStale, useCreaseStore } from '@/store/useCreaseStore'
-import { formatNumber, formatSlope } from '@/utils/formatters'
+import { digitsForTolerance, formatNumber, formatSlope } from '@/utils/formatters'
 
 const COLUMNS = ['k', 'a', 'b', 'c', 'f(c)', 'f′(c)', 'width', 'error', 'update']
 
@@ -10,6 +10,7 @@ export function IterationLedger() {
   const activeIteration = useCreaseStore((s) => s.activeIteration)
   const setActiveIteration = useCreaseStore((s) => s.setActiveIteration)
   const isStale = useCreaseStore(selectIsStale)
+  const digits = useCreaseStore((s) => digitsForTolerance((s.solvedInput ?? s.input).tol))
 
   return (
     <section
@@ -61,7 +62,7 @@ export function IterationLedger() {
                         {record.k}
                       </button>
                     </td>
-                    {cells(record).map((text, i) => (
+                    {cells(record, digits).map((text, i) => (
                       <td key={COLUMNS[i + 1]} className="tabular px-2 py-1">
                         {text}
                       </td>
@@ -78,10 +79,13 @@ export function IterationLedger() {
 }
 
 /** Display text for every column after k. */
-function cells({ k, a, b, c, fc, dfc, width, error, update }: IterationRecord): string[] {
+function cells(
+  { k, a, b, c, fc, dfc, width, error, update }: IterationRecord,
+  digits: number,
+): string[] {
   return [
-    ...[a, b, c, fc].map((v) => formatNumber(v)),
-    formatSlope(k, dfc),
+    ...[a, b, c, fc].map((v) => formatNumber(v, digits)),
+    formatSlope(k, dfc, digits),
     formatNumber(width),
     formatNumber(error),
     update,

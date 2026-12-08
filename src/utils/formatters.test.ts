@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { IterationRecord, Objective } from '@/engine/types'
-import { formatNumber, formatSlope, marginNote, practiceHint } from './formatters'
+import {
+  digitsForTolerance,
+  formatNumber,
+  formatSlope,
+  marginNote,
+  practiceHint,
+} from './formatters'
 
 const record = (fields: Partial<IterationRecord>) =>
   ({
@@ -131,5 +137,21 @@ describe('formatSlope', () => {
     expect(formatSlope(3, null)).toBe('undefined')
     expect(formatSlope(0, null)).toBe('—')
     expect(formatSlope(2, -0.5)).toBe('-0.5')
+  })
+})
+
+describe('digitsForTolerance', () => {
+  it('keeps the default for ordinary tolerances', () => {
+    expect(digitsForTolerance(0.01)).toBe(6)
+    expect(digitsForTolerance(1e-5)).toBe(6)
+  })
+
+  it('adds digits for tiny tolerances so late bounds stay distinct', () => {
+    expect(digitsForTolerance(1e-12)).toBe(13)
+    expect(formatNumber(1.9999999999709, digitsForTolerance(1e-12))).not.toBe('2')
+  })
+
+  it('falls back to the default for invalid tolerances', () => {
+    for (const tol of [0, -1, NaN, Infinity]) expect(digitsForTolerance(tol)).toBe(6)
   })
 })

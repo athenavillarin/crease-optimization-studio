@@ -30,8 +30,17 @@ export function formatNumber(value: number | null, digits = 6): string {
 }
 
 /** f′(c) for display: a kink row (k > 0 with no slope) reads `undefined`, not a placeholder. */
-export function formatSlope(k: number, dfc: number | null): string {
-  return k > 0 && dfc === null ? 'undefined' : formatNumber(dfc)
+export function formatSlope(k: number, dfc: number | null, digits = 6): string {
+  return k > 0 && dfc === null ? 'undefined' : formatNumber(dfc, digits)
+}
+
+/**
+ * Decimal places that keep neighbouring iterations apart: one more than ε has, and never
+ * fewer than the default 6, so a run to ε = 1e-12 doesn't show every late bound as `2`.
+ */
+export function digitsForTolerance(tol: number): number {
+  if (!Number.isFinite(tol) || tol <= 0) return 6
+  return Math.min(Math.max(6, Math.ceil(-Math.log10(tol)) + 1), MAX_DIGITS)
 }
 
 function trimZeros(text: string): string {
