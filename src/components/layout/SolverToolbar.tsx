@@ -30,6 +30,7 @@ function parseNumericDraft(raw: string): DraftParse {
   ) {
     return { kind: 'intermediate' }
   }
+  if (!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(trimmed)) return { kind: 'invalid' }
   const value = Number(trimmed)
   return Number.isFinite(value) ? { kind: 'number', value } : { kind: 'invalid' }
 }
@@ -53,7 +54,7 @@ function TermVariable({ power }: { power: number }) {
   }
   return (
     <span className="font-serif italic text-sm text-ink-muted">
-      x<sup className="not-italic text-[10px]">{power}</sup>
+      x<sup className="tabular not-italic text-[10px]">{power}</sup>
     </span>
   )
 }
@@ -113,6 +114,10 @@ export function SolverToolbar() {
       ),
     )
   }, [coefficients])
+
+  useEffect(() => {
+    if (!kMaxOpen) setKMaxDraft(formatDraftNumber(input.kMax))
+  }, [kMaxOpen, input.kMax])
 
   useEffect(() => {
     if (!kMaxOpen) return

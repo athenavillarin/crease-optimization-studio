@@ -71,7 +71,7 @@ export function MathAnnotationBar() {
           className="flex items-center gap-2 rounded-md border border-danger/30 bg-danger-surface px-3 py-1.5 text-xs text-danger"
         >
           <AlertCircle size={14} aria-hidden="true" className="shrink-0" />
-          <span>{parseError}</span>
+          <span className="tabular">{parseError}</span>
         </div>
       )}
 
