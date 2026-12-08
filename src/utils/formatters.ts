@@ -29,6 +29,11 @@ export function formatNumber(value: number | null, digits = 6): string {
   return `${trimZeros(mantissa)}e${exponent}`
 }
 
+/** f′(c) for display: a kink row (k > 0 with no slope) reads `undefined`, not a placeholder. */
+export function formatSlope(k: number, dfc: number | null): string {
+  return k > 0 && dfc === null ? 'undefined' : formatNumber(dfc)
+}
+
 function trimZeros(text: string): string {
   return text.includes('.') ? text.replace(/\.?0+$/, '') : text
 }

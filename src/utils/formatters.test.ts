@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { IterationRecord, Objective } from '@/engine/types'
-import { formatNumber, marginNote, practiceHint } from './formatters'
+import { formatNumber, formatSlope, marginNote, practiceHint } from './formatters'
 
 const record = (fields: Partial<IterationRecord>) =>
   ({
@@ -123,5 +123,13 @@ describe('practiceHint', () => {
       expect(hint).toContain('corner')
       expect(hint).not.toContain('negative')
     }
+  })
+})
+
+describe('formatSlope', () => {
+  it('marks a kink row as undefined but keeps the k = 0 placeholder', () => {
+    expect(formatSlope(3, null)).toBe('undefined')
+    expect(formatSlope(0, null)).toBe('—')
+    expect(formatSlope(2, -0.5)).toBe('-0.5')
   })
 })
