@@ -219,6 +219,12 @@ export function SolverToolbar() {
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    const committed = (draft: string, value: number) =>
+      parseNumericDraft(draft).kind === 'number' ? draft : formatDraftNumber(value)
+    setADraft(committed(aDraft, input.a))
+    setBDraft(committed(bDraft, input.b))
+    setTolDraft(committed(tolDraft, input.tol))
+    setCoeffDrafts((prev) => prev.map((draft, i) => committed(draft, coefficients[i] ?? 0)))
     solve()
   }
 
