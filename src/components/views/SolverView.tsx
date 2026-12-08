@@ -1,4 +1,4 @@
-import { Compass, Play } from 'lucide-react'
+import { AlertTriangle, Compass, Play } from 'lucide-react'
 import { GraphControls } from '@/components/graph/GraphControls'
 import { GraphPaperCanvas } from '@/components/graph/GraphPaperCanvas'
 import { PaperHingeFlap } from '@/components/graph/PaperHingeFlap'
@@ -9,18 +9,35 @@ import { IterationLedger } from '@/components/panels/IterationLedger'
 import { MarginNotes } from '@/components/panels/MarginNotes'
 import { ResultsSummary } from '@/components/panels/ResultsSummary'
 import { PRESETS } from '@/engine/presets'
-import { useCreaseStore } from '@/store/useCreaseStore'
+import { selectIsStale, useCreaseStore } from '@/store/useCreaseStore'
 
 /** Default workspace: inputs, graph with Margin Notes, timeline, ledger and results. */
 export function SolverView() {
   const result = useCreaseStore((s) => s.result)
+  const isStale = useCreaseStore(selectIsStale)
+  const solve = useCreaseStore((s) => s.solve)
   const loadPreset = useCreaseStore((s) => s.loadPreset)
   const setView = useCreaseStore((s) => s.setView)
 
   return (
     <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 p-4 min-[960px]:p-5">
-      <SolverToolbar />
-      <MathAnnotationBar />
+      {/* Unboxed editorial header */}
+      <header className="px-0.5">
+        <h2 className="font-serif text-2xl font-semibold tracking-tight text-ink">
+          Bisection Solver
+        </h2>
+        <p className="mt-0.5 text-sm text-ink-muted">
+          Locate local minima or maxima on [a, b] by halving the interval using the sign of f′(x).
+        </p>
+      </header>
+
+      {/* Unified workbench sheet: SolverToolbar + MathAnnotationBar */}
+      <div className="rounded-lg border border-hairline bg-paper-active">
+        <SolverToolbar />
+        <div className="rounded-b-lg border-t border-hairline bg-paper">
+          <MathAnnotationBar />
+        </div>
+      </div>
 
       {/* Primary Workspace Row: Graph (~65%) + Margin Notes */}
       <div className="grid grid-cols-1 items-start gap-4 min-[960px]:grid-cols-[minmax(0,1fr)_18.5rem] xl:grid-cols-[minmax(0,1fr)_19.5rem]">
@@ -48,9 +65,9 @@ export function SolverView() {
         >
           <div className="flex flex-col gap-4 min-[960px]:flex-row min-[960px]:items-center min-[960px]:justify-between">
             <div className="min-w-0">
-              <h2 className="font-serif text-lg font-semibold text-ink">
+              <h3 className="font-serif text-lg font-semibold text-ink">
                 Ready to fold your first bracket
-              </h2>
+              </h3>
               <ol className="mt-2 flex flex-col gap-1 text-sm text-ink-muted sm:flex-row sm:flex-wrap sm:gap-x-5">
                 <li className="tabular">1. Enter a polynomial or expression in x.</li>
                 <li className="tabular">2. Set the bracket [a, b] and tolerance ε.</li>
@@ -79,12 +96,37 @@ export function SolverView() {
           </div>
         </section>
       ) : (
-        <div className="grid grid-cols-1 items-start gap-4 min-[960px]:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
-          <div className="min-w-0">
-            <IterationLedger />
-          </div>
-          <div className="min-w-0">
-            <ResultsSummary />
+        <div className="flex flex-col gap-2.5">
+          {isStale && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning/35 bg-warning-surface px-3 py-2 text-xs text-warning"
+            >
+              <div className="flex items-center gap-2">
+                <AlertTriangle size={14} aria-hidden="true" className="shrink-0" />
+                <span>Inputs changed — Press Solve to update results.</span>
+              </div>
+              <button
+                type="button"
+                onClick={solve}
+                className="inline-flex items-center gap-1 rounded border border-warning/40 bg-paper-active px-2.5 py-0.5 text-xs font-medium text-warning transition-colors duration-150 hover:border-warning hover:bg-paper"
+              >
+                Press Solve
+              </button>
+            </div>
+          )}
+
+          <div
+            className={`grid grid-cols-1 items-start gap-4 transition-opacity duration-150 min-[960px]:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_20rem] ${
+              isStale ? 'opacity-55' : ''
+            }`}
+          >
+            <div className="min-w-0">
+              <IterationLedger />
+            </div>
+            <div className="min-w-0">
+              <ResultsSummary />
+            </div>
           </div>
         </div>
       )}

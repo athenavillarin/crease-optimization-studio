@@ -1,4 +1,4 @@
-import { AlertCircle, Play, Settings2 } from 'lucide-react'
+import { AlertCircle, HelpCircle, Play, Settings2 } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import type { Objective } from '@/engine/types'
 import { selectIsStale, useCreaseStore, type InputMode } from '@/store/useCreaseStore'
@@ -73,6 +73,8 @@ export function SolverToolbar() {
   const solve = useCreaseStore((s) => s.solve)
 
   const exprId = useId()
+  const parseErrorId = useId()
+  const helpPopoverId = useId()
   const degreeId = useId()
   const aId = useId()
   const bId = useId()
@@ -88,8 +90,10 @@ export function SolverToolbar() {
     coefficients.map(formatDraftNumber),
   )
   const [kMaxOpen, setKMaxOpen] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
 
   const kMaxRef = useRef<HTMLDivElement>(null)
+  const helpRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     setADraft((prev) => syncDraftIfExternal(prev, input.a))
@@ -120,15 +124,20 @@ export function SolverToolbar() {
   }, [kMaxOpen, input.kMax])
 
   useEffect(() => {
-    if (!kMaxOpen) return
+    if (!kMaxOpen && !helpOpen) return
     const handlePointerDown = (event: MouseEvent) => {
-      if (kMaxRef.current && !kMaxRef.current.contains(event.target as Node)) {
+      const target = event.target as Node
+      if (kMaxOpen && kMaxRef.current && !kMaxRef.current.contains(target)) {
         setKMaxOpen(false)
+      }
+      if (helpOpen && helpRef.current && !helpRef.current.contains(target)) {
+        setHelpOpen(false)
       }
     }
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setKMaxOpen(false)
+        setHelpOpen(false)
       }
     }
     window.addEventListener('mousedown', handlePointerDown)
@@ -137,7 +146,7 @@ export function SolverToolbar() {
       window.removeEventListener('mousedown', handlePointerDown)
       window.removeEventListener('keydown', handleKeyDown)
     }
-  }, [kMaxOpen])
+  }, [kMaxOpen, helpOpen])
 
   const currentDegree = Math.max(0, coefficients.length - 1)
   const degreeOptions = BASE_DEGREES.includes(currentDegree)
@@ -237,10 +246,7 @@ export function SolverToolbar() {
   const solveLabel = result === null ? 'Solve' : isStale ? 'Re-solve' : 'Solve'
 
   return (
-    <section
-      aria-label="Solver inputs"
-      className="rounded-lg border border-hairline bg-paper-active px-3.5 py-3"
-    >
+    <section aria-label="Solver inputs" className="rounded-t-lg bg-paper-active px-3.5 py-3">
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
         {/* Row 1: Function input mode & expression / polynomial builder */}
         <div className="flex flex-wrap items-start gap-3">
@@ -291,76 +297,127 @@ export function SolverToolbar() {
                   spellCheck={false}
                   autoComplete="off"
                   aria-invalid={Boolean(parseError)}
+                  aria-describedby={parseError ? parseErrorId : undefined}
                   className="tabular min-w-0 flex-1 bg-transparent font-mono text-sm text-ink placeholder:text-ink-muted/60 focus:outline-none"
                 />
-                {parseError && (
-                  <span title={parseError} className="shrink-0 text-danger">
-                    <AlertCircle size={15} aria-hidden="true" />
-                  </span>
-                )}
-              </div>
-              <p className="mt-1 text-xs text-ink-muted">
-                Supports sin, cos, tan, exp, ln, log, sqrt, abs, and ^
-              </p>
-            </div>
-          ) : (
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-              <div className="flex items-center gap-1.5">
-                <label htmlFor={degreeId} className="text-xs text-ink-muted">
-                  Degree
-                </label>
-                <select
-                  id={degreeId}
-                  value={currentDegree}
-                  onChange={(e) => handleDegreeChange(Number(e.target.value))}
-                  className="tabular rounded-md border border-hairline bg-paper px-2 py-1.5 text-xs font-medium text-ink"
-                >
-                  {degreeOptions.map((deg) => (
-                    <option key={deg} value={deg}>
-                      {deg}
-                    </option>
-                  ))}
-                </select>
+                <div ref={helpRef} className="relative shrink-0">
+                  <button
+                    type="button"
+                    aria-label="Supported expression syntax"
+                    aria-expanded={helpOpen}
+                    aria-haspopup="dialog"
+                    aria-controls={helpPopoverId}
+                    onClick={() => setHelpOpen((prev) => !prev)}
+                    className="flex h-5 w-5 items-center justify-center rounded text-ink-muted transition-colors duration-150 hover:bg-frame hover:text-ink"
+                  >
+                    <HelpCircle size={14} aria-hidden="true" />
+                  </button>
+
+                  {helpOpen && (
+                    <div
+                      id={helpPopoverId}
+                      role="dialog"
+                      aria-label="Supported expression syntax"
+                      className="absolute right-0 top-full z-30 mt-2 w-64 rounded-md border border-hairline bg-paper-active p-3 text-xs text-ink shadow-sm"
+                    >
+                      <p className="font-medium text-ink">Supported syntax</p>
+                      <p className="mt-1 text-ink-muted">
+                        Variable <code className="font-mono text-ink">x</code>, constants{' '}
+                        <code className="font-mono text-ink">pi</code>,{' '}
+                        <code className="font-mono text-ink">e</code>, and operators{' '}
+                        <code className="font-mono text-ink">+ - * / ^</code>.
+                      </p>
+                      <p className="mt-1.5 font-mono text-[11px] text-ink-muted">
+                        sin, cos, tan, exp, ln, log, sqrt, abs
+                      </p>
+                    </div>
+                  )}
+                </div>
               </div>
 
-              <div
-                role="group"
-                aria-label="Polynomial coefficients"
-                className="flex flex-wrap items-center gap-1.5"
-              >
-                <span className="select-none font-serif italic text-sm text-ink-muted">f(x) =</span>
-                {coefficients.map((_, index) => {
-                  const power = coefficients.length - 1 - index
-                  const termLabel =
-                    power === 0
-                      ? 'Constant term'
-                      : power === 1
-                        ? 'Coefficient for x'
-                        : `Coefficient for x^${power}`
-                  return (
-                    <div
-                      key={`${coefficients.length}-${index}`}
-                      className="flex items-center gap-1"
-                    >
-                      {index > 0 && (
-                        <span className="select-none text-xs text-ink-muted" aria-hidden="true">
-                          +
-                        </span>
-                      )}
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        aria-label={termLabel}
-                        value={coeffDrafts[index] ?? '0'}
-                        onChange={(e) => handleCoeffChange(index, e.target.value)}
-                        onBlur={() => handleCoeffBlur(index)}
-                        className="tabular w-14 rounded-md border border-hairline bg-paper px-2 py-1 text-right font-mono text-sm text-ink focus:border-hairline-strong focus:outline-none"
-                      />
-                      <TermVariable power={power} />
-                    </div>
-                  )
-                })}
+              {parseError && (
+                <p
+                  id={parseErrorId}
+                  role="alert"
+                  className="tabular mt-1.5 flex items-center gap-1.5 text-xs text-danger"
+                >
+                  <AlertCircle size={13} aria-hidden="true" className="shrink-0" />
+                  <span>{parseError}</span>
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-1.5">
+                  <label htmlFor={degreeId} className="text-xs text-ink-muted">
+                    Degree
+                  </label>
+                  <select
+                    id={degreeId}
+                    value={currentDegree}
+                    onChange={(e) => handleDegreeChange(Number(e.target.value))}
+                    className="tabular rounded-md border border-hairline bg-paper px-2 py-1.5 text-xs font-medium text-ink"
+                  >
+                    {degreeOptions.map((deg) => (
+                      <option key={deg} value={deg}>
+                        {deg}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div
+                  role="group"
+                  aria-label="Polynomial coefficients"
+                  className="flex flex-wrap items-center gap-1.5"
+                >
+                  <span className="select-none font-serif italic text-sm text-ink-muted">
+                    f(x) =
+                  </span>
+                  {coefficients.map((_, index) => {
+                    const power = coefficients.length - 1 - index
+                    const termLabel =
+                      power === 0
+                        ? 'Constant term'
+                        : power === 1
+                          ? 'Coefficient for x'
+                          : `Coefficient for x^${power}`
+                    return (
+                      <div
+                        key={`${coefficients.length}-${index}`}
+                        className="flex items-center gap-1"
+                      >
+                        {index > 0 && (
+                          <span className="select-none text-xs text-ink-muted" aria-hidden="true">
+                            +
+                          </span>
+                        )}
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          aria-label={termLabel}
+                          value={coeffDrafts[index] ?? '0'}
+                          onChange={(e) => handleCoeffChange(index, e.target.value)}
+                          onBlur={() => handleCoeffBlur(index)}
+                          className="tabular w-14 rounded-md border border-hairline bg-paper px-2 py-1 text-right font-mono text-sm text-ink focus:border-hairline-strong focus:outline-none"
+                        />
+                        <TermVariable power={power} />
+                      </div>
+                    )
+                  })}
+                </div>
               </div>
+
+              {parseError && (
+                <p
+                  role="alert"
+                  className="tabular mt-1.5 flex items-center gap-1.5 text-xs text-danger"
+                >
+                  <AlertCircle size={13} aria-hidden="true" className="shrink-0" />
+                  <span>{parseError}</span>
+                </p>
+              )}
             </div>
           )}
         </div>
@@ -491,10 +548,10 @@ export function SolverToolbar() {
 
           <button
             type="submit"
-            className={`inline-flex items-center gap-2 rounded-md border px-3.5 py-1.5 text-sm font-medium transition-colors duration-150 ${
+            className={`inline-flex items-center gap-2 rounded-md border px-4 py-1.5 text-sm font-medium text-paper-active transition-colors duration-150 ${
               needsSolve
-                ? 'border-accent bg-accent text-paper-active hover:bg-accent/90'
-                : 'border-hairline-strong bg-frame text-ink hover:border-ink-muted hover:bg-paper'
+                ? 'border-accent bg-accent hover:bg-accent/90'
+                : 'border-ink bg-ink hover:bg-ink/90'
             }`}
           >
             {needsSolve ? (
