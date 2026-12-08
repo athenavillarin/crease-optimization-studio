@@ -1,11 +1,32 @@
 import { useEffect, useState } from 'react'
 import { GraphPaperCanvas } from '@/components/graph/GraphPaperCanvas'
 import { PRESETS } from '@/engine/presets'
-import type { IterationRecord } from '@/engine/types'
+import type { IterationRecord, SolverInput } from '@/engine/types'
 import { selectIsStale, useCreaseStore } from '@/store/useCreaseStore'
 import { digitsForTolerance, formatNumber, formatSlope, practiceHint } from '@/utils/formatters'
 
 const PROBLEMS = PRESETS.filter((preset) => preset.tag === 'valid')
+
+function isPracticeProblem(input: SolverInput): boolean {
+  return PROBLEMS.some(
+    ({ input: p }) =>
+      p.expr === input.expr &&
+      p.a === input.a &&
+      p.b === input.b &&
+      p.tol === input.tol &&
+      p.objective === input.objective &&
+      p.kMax === input.kMax,
+  )
+}
+
+/** Hint for a wrong guess; a corner that ends the run needs a stop hint, not a slope comparison. */
+function hintFor(next: IterationRecord, objective: SolverInput['objective']): string {
+  if (next.update === 'converged' && (next.dfc === null || !Number.isFinite(next.dfc))) {
+    const target = objective === 'minimize' ? 'minimum' : 'maximum'
+    return `f′(c) is undefined because c is a corner, and the slopes on each side point to it, so c is the ${target}. Stop here instead of discarding a half.`
+  }
+  return practiceHint(next.dfc, objective)
+}
 
 const CHOICES: { update: IterationRecord['update']; label: string }[] = [
   { update: 'a<-c', label: 'Discard left [a, c]' },
@@ -13,7 +34,8 @@ const CHOICES: { update: IterationRecord['update']; label: string }[] = [
   { update: 'converged', label: 'Neither: stop at c' },
 ]
 
-const BUTTON = 'border border-ink px-3 py-1 font-medium hover:bg-paper-active'
+const BUTTON =
+  'border border-ink px-3 py-1 font-medium hover:bg-paper-active disabled:cursor-not-allowed disabled:opacity-50'
 
 /** Predict the Fold workbook: graph, objective badge, slope callout, discard choices and hints. */
 export function PracticeView() {
@@ -31,18 +53,21 @@ export function PracticeView() {
   // The row whose fold was last guessed wrong; the hint clears once the fold changes.
   const [missed, setMissed] = useState<IterationRecord | null>(null)
 
+  // Each visit starts the problem from the first fold, so the score starts over with it.
   useEffect(() => {
     setPlaying(false)
     setActiveIteration(0)
-  }, [setPlaying, setActiveIteration])
+    resetPractice()
+  }, [setPlaying, setActiveIteration, resetPractice])
 
-  const run = result?.ok && solvedInput && !isStale ? result : null
+  const run =
+    result?.ok && solvedInput && !isStale && isPracticeProblem(solvedInput) ? result : null
   const row = run?.history[activeIteration]
   const next = run?.history[activeIteration + 1]
   const digits = solvedInput ? digitsForTolerance(solvedInput.tol) : 6
 
   const guess = (update: IterationRecord['update']) => {
-    if (!next) return
+    if (!next || missed === next) return
     const correct = update === next.update
     recordPrediction(correct)
     if (correct) setActiveIteration(activeIteration + 1)
@@ -109,6 +134,7 @@ export function PracticeView() {
                     key={choice.update}
                     type="button"
                     className={BUTTON}
+                    disabled={missed === next}
                     onClick={() => guess(choice.update)}
                   >
                     {choice.label}
@@ -117,9 +143,7 @@ export function PracticeView() {
               </div>
               {missed === next && (
                 <div role="status" className="border-2 border-accent bg-paper-active p-3">
-                  <p className="tabular">
-                    Not quite. {practiceHint(next.dfc, solvedInput.objective)}
-                  </p>
+                  <p className="tabular">Not quite. {hintFor(next, solvedInput.objective)}</p>
                   <button
                     type="button"
                     className={`${BUTTON} mt-2`}
