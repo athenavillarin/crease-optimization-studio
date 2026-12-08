@@ -5,6 +5,8 @@ const SMALL = 1e-4
 const LARGE = 1e6
 const STATIONARY = 1e-15
 const MAX_DIGITS = 20
+/** A double holds about 15 to 17 significant digits; past 15, printed digits can be float noise. */
+const MAX_SIGNIFICANT = 15
 
 /**
  * Formats a number with adaptive precision, switching to scientific notation when needed.
@@ -15,11 +17,16 @@ export function formatNumber(value: number | null, digits = 6): string {
   if (value === 0) return '0'
 
   const places = Number.isFinite(digits) ? Math.min(Math.max(Math.round(digits), 0), MAX_DIGITS) : 6
-  const significant = Math.max(places, 1)
+  const significant = Math.min(Math.max(places, 1), MAX_SIGNIFICANT)
   const magnitude = Math.abs(value)
   if (magnitude >= SMALL && magnitude < LARGE) {
-    // Below 1, extra decimals keep the significant figures that follow the leading zeros.
-    const decimals = Math.max(places, significant - Math.floor(Math.log10(magnitude)) - 1)
+    const leading = Math.floor(Math.log10(magnitude)) + 1
+    // Below 1, extra decimals keep the significant figures that follow the leading zeros,
+    // but never more digits in total than a double can hold.
+    const decimals = Math.min(
+      Math.max(places, significant - leading),
+      Math.max(MAX_SIGNIFICANT - leading, 0),
+    )
     const fixed = value.toFixed(decimals)
     // A value that rounds up to LARGE is shown in the same notation as LARGE itself.
     if (Math.abs(Number(fixed)) < LARGE) return trimZeros(fixed)

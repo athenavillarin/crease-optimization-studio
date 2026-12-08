@@ -10,7 +10,8 @@ export function IterationLedger() {
   const activeIteration = useCreaseStore((s) => s.activeIteration)
   const setActiveIteration = useCreaseStore((s) => s.setActiveIteration)
   const isStale = useCreaseStore(selectIsStale)
-  const digits = useCreaseStore((s) => digitsForTolerance((s.solvedInput ?? s.input).tol))
+  // Only the solved run's ε counts, so the digits don't change while a new ε is typed.
+  const digits = useCreaseStore((s) => (s.solvedInput ? digitsForTolerance(s.solvedInput.tol) : 6))
 
   return (
     <section

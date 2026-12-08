@@ -61,7 +61,7 @@ describe('formatNumber', () => {
 
   it('clamps out-of-range digits instead of throwing', () => {
     expect(formatNumber(1 / 3, -5)).toBe('0.3')
-    expect(formatNumber(1 / 3, 500)).toBe('0.33333333333333331483')
+    expect(formatNumber(1 / 3, 500)).toBe('0.333333333333333')
   })
 })
 
@@ -149,6 +149,12 @@ describe('digitsForTolerance', () => {
   it('adds digits for tiny tolerances so late bounds stay distinct', () => {
     expect(digitsForTolerance(1e-12)).toBe(13)
     expect(formatNumber(1.9999999999709, digitsForTolerance(1e-12))).not.toBe('2')
+  })
+
+  it('never prints digits past what a double can hold', () => {
+    expect(formatNumber(12345.6789, digitsForTolerance(1e-12))).toBe('12345.6789')
+    expect(formatNumber(1.9999999999709, 20)).toBe('1.9999999999709')
+    expect(formatNumber(1.234567890123456e-8, 20)).toBe('1.23456789012346e-8')
   })
 
   it('falls back to the default for invalid tolerances', () => {

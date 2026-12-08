@@ -24,7 +24,8 @@ export function MarginNotes() {
   // The notes describe the solved run, even if the objective has been changed since.
   const objective = useCreaseStore((s) => s.solvedInput?.objective ?? s.input.objective)
   const isStale = useCreaseStore(selectIsStale)
-  const digits = useCreaseStore((s) => digitsForTolerance((s.solvedInput ?? s.input).tol))
+  // Only the solved run's ε counts, so the digits don't change while a new ε is typed.
+  const digits = useCreaseStore((s) => (s.solvedInput ? digitsForTolerance(s.solvedInput.tol) : 6))
 
   const index = result?.ok ? Math.max(0, Math.min(activeIteration, result.history.length - 1)) : 0
   const record = result?.ok ? result.history[index] : null
