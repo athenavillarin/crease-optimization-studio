@@ -15,6 +15,9 @@ const OBJECTIVES: { value: Objective; label: string }[] = [
 
 const BASE_DEGREES = [1, 2, 3, 4, 5, 6]
 
+/** Id of the toolbar form; submit it (not `solve`) so unparsed fields are reset first. */
+export const SOLVER_FORM_ID = 'solver-form'
+
 type DraftParse = { kind: 'number'; value: number } | { kind: 'intermediate' } | { kind: 'invalid' }
 
 function parseNumericDraft(raw: string): DraftParse {
@@ -247,7 +250,7 @@ export function SolverToolbar() {
 
   return (
     <section aria-label="Solver inputs" className="rounded-t-lg bg-paper-active px-3.5 py-3">
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+      <form id={SOLVER_FORM_ID} onSubmit={handleSubmit} className="flex flex-col gap-3">
         {/* Row 1: Function input mode & expression / polynomial builder */}
         <div className="flex flex-wrap items-start gap-3">
           <div
@@ -305,7 +308,6 @@ export function SolverToolbar() {
                     type="button"
                     aria-label="Supported expression syntax"
                     aria-expanded={helpOpen}
-                    aria-haspopup="dialog"
                     aria-controls={helpPopoverId}
                     onClick={() => setHelpOpen((prev) => !prev)}
                     className="flex h-5 w-5 items-center justify-center rounded text-ink-muted transition-colors duration-150 hover:bg-frame hover:text-ink"
@@ -316,8 +318,6 @@ export function SolverToolbar() {
                   {helpOpen && (
                     <div
                       id={helpPopoverId}
-                      role="dialog"
-                      aria-label="Supported expression syntax"
                       className="absolute right-0 top-full z-30 mt-2 w-64 rounded-md border border-hairline bg-paper-active p-3 text-xs text-ink shadow-sm"
                     >
                       <p className="font-medium text-ink">Supported syntax</p>
@@ -397,6 +397,8 @@ export function SolverToolbar() {
                           type="text"
                           inputMode="decimal"
                           aria-label={termLabel}
+                          aria-invalid={Boolean(parseError)}
+                          aria-describedby={parseError ? parseErrorId : undefined}
                           value={coeffDrafts[index] ?? '0'}
                           onChange={(e) => handleCoeffChange(index, e.target.value)}
                           onBlur={() => handleCoeffBlur(index)}
@@ -411,6 +413,7 @@ export function SolverToolbar() {
 
               {parseError && (
                 <p
+                  id={parseErrorId}
                   role="alert"
                   className="tabular mt-1.5 flex items-center gap-1.5 text-xs text-danger"
                 >

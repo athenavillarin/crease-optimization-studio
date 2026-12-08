@@ -4,7 +4,7 @@ import { GraphPaperCanvas } from '@/components/graph/GraphPaperCanvas'
 import { PaperHingeFlap } from '@/components/graph/PaperHingeFlap'
 import { TimelineDock } from '@/components/graph/TimelineDock'
 import { MathAnnotationBar } from '@/components/layout/MathAnnotationBar'
-import { SolverToolbar } from '@/components/layout/SolverToolbar'
+import { SOLVER_FORM_ID, SolverToolbar } from '@/components/layout/SolverToolbar'
 import { IterationLedger } from '@/components/panels/IterationLedger'
 import { MarginNotes } from '@/components/panels/MarginNotes'
 import { ResultsSummary } from '@/components/panels/ResultsSummary'
@@ -15,7 +15,6 @@ import { selectIsStale, useCreaseStore } from '@/store/useCreaseStore'
 export function SolverView() {
   const result = useCreaseStore((s) => s.result)
   const isStale = useCreaseStore(selectIsStale)
-  const solve = useCreaseStore((s) => s.solve)
   const loadPreset = useCreaseStore((s) => s.loadPreset)
   const setView = useCreaseStore((s) => s.setView)
 
@@ -107,8 +106,8 @@ export function SolverView() {
                 <span>Inputs changed — Press Solve to update results.</span>
               </div>
               <button
-                type="button"
-                onClick={solve}
+                type="submit"
+                form={SOLVER_FORM_ID}
                 className="inline-flex items-center gap-1 rounded border border-warning/40 bg-paper-active px-2.5 py-0.5 text-xs font-medium text-warning transition-colors duration-150 hover:border-warning hover:bg-paper"
               >
                 Press Solve
