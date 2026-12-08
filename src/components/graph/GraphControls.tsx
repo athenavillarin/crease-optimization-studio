@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Layers as LayersIcon, Minus, Plus } from 'lucide-react'
+import { Check, ChevronDown, Layers as LayersIcon, Minus, Plus, RotateCcw } from 'lucide-react'
 import {
   useEffect,
   useId,
@@ -16,7 +16,7 @@ import {
 import { autoViewport, zoomViewport } from '@/utils/viewport'
 
 const ZOOM_BUTTON =
-  'inline-flex h-6 min-w-6 items-center justify-center px-1.5 text-xs font-medium text-ink hover:bg-frame focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-paper-active'
+  'inline-flex h-6 min-w-6 items-center justify-center gap-1 whitespace-nowrap px-1.5 text-xs font-medium text-ink hover:bg-frame focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-paper-active'
 
 function zoomBy(factor: number) {
   const s = useCreaseStore.getState()
@@ -140,12 +140,12 @@ export function GraphControls() {
   return (
     <section
       aria-label="Graph controls"
-      className="pointer-events-none absolute inset-x-px top-px z-10 flex h-[52px] items-center justify-between gap-2 px-3 sm:pl-[60px] sm:pr-[24px]"
+      className="@container pointer-events-none absolute inset-x-px top-px z-10 flex h-[52px] items-center justify-between gap-1.5 px-3 @[480px]:gap-2 @[480px]:pl-[60px] @[480px]:pr-[24px]"
     >
       <div
         role="group"
         aria-label="Viewport mode"
-        className="pointer-events-auto inline-flex overflow-hidden rounded-md border border-hairline bg-paper-active shadow-2xs"
+        className="pointer-events-auto inline-flex shrink-0 overflow-hidden rounded-md border border-hairline bg-paper-active shadow-2xs"
       >
         {VIEWPORT_MODES.map(({ mode, label }) => {
           const active = viewportMode === mode
@@ -156,7 +156,7 @@ export function GraphControls() {
               onMouseDown={preventMouseFocus}
               onClick={() => setViewportMode(mode)}
               aria-pressed={active}
-              className={`px-2.5 py-1 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent-2 ${
+              className={`whitespace-nowrap px-2 py-1 text-xs font-medium @[440px]:px-2.5 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent-2 ${
                 active ? 'bg-ink text-paper' : 'text-ink-muted hover:bg-frame hover:text-ink'
               }`}
             >
@@ -169,7 +169,7 @@ export function GraphControls() {
       <div
         role="group"
         aria-label="Zoom controls"
-        className="pointer-events-auto inline-flex divide-x divide-hairline overflow-hidden rounded-md border border-hairline bg-paper-active shadow-2xs"
+        className="pointer-events-auto inline-flex shrink-0 divide-x divide-hairline overflow-hidden rounded-md border border-hairline bg-paper-active shadow-2xs"
       >
         <button
           type="button"
@@ -193,30 +193,34 @@ export function GraphControls() {
         </button>
         <button
           type="button"
+          aria-label="Reset view"
+          title="Reset view"
           className={ZOOM_BUTTON}
           disabled={!customViewport}
           onMouseDown={preventMouseFocus}
           onClick={() => setCustomViewport(null)}
         >
-          Reset View
+          <RotateCcw size={12} aria-hidden />
+          <span className="hidden @[440px]:inline">Reset View</span>
         </button>
       </div>
 
-      <div ref={popoverRef} className="pointer-events-auto relative">
+      <div ref={popoverRef} className="pointer-events-auto relative shrink-0">
         <button
           ref={triggerRef}
           type="button"
           onMouseDown={preventMouseFocus}
           onClick={() => setLayersOpen((open) => !open)}
+          aria-label="Layers"
           aria-expanded={layersOpen}
           aria-controls={menuId}
           aria-haspopup="menu"
-          className={`inline-flex items-center gap-1.5 rounded-md border border-hairline px-2.5 py-1 text-xs font-medium shadow-2xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-2 ${
+          className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-hairline px-2 py-1 text-xs font-medium shadow-2xs @[440px]:px-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-2 ${
             layersOpen ? 'bg-ink text-paper' : 'bg-paper-active text-ink hover:bg-frame'
           }`}
         >
           <LayersIcon size={13} aria-hidden />
-          Layers
+          <span className="hidden @[340px]:inline">Layers</span>
           <ChevronDown
             size={13}
             aria-hidden
