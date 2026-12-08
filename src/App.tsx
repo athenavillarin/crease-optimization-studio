@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 import { SidebarNav } from '@/components/layout/SidebarNav'
+import { LabSheetModal } from '@/components/panels/LabSheetModal'
 import { FieldGuideView } from '@/components/views/FieldGuideView'
 import { PracticeView } from '@/components/views/PracticeView'
 import { ReferenceView } from '@/components/views/ReferenceView'
@@ -24,6 +25,7 @@ export function App() {
       <main className="flex-1 bg-paper">
         <ActiveView />
       </main>
+      <LabSheetModal />
     </div>
   )
 }
