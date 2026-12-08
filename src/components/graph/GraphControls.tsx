@@ -1,5 +1,12 @@
 import { Check, ChevronDown, Layers as LayersIcon } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type MouseEvent } from 'react'
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent,
+} from 'react'
 import { useCreaseStore, type Layers, type ViewportMode } from '@/store/useCreaseStore'
 
 const VIEWPORT_MODES: { mode: ViewportMode; label: string }[] = [
@@ -15,12 +22,9 @@ const LAYER_ITEMS: { key: keyof Layers; label: string; description: string }[] =
   { key: 'derivativePlot', label: 'Derivative f′(x)', description: 'Synchronized slope subplot' },
 ]
 
-/** Keeps mouse clicks from trapping focus on controls so Space still toggles playback. */
+/** Keeps mouse clicks from moving focus onto controls so Space still toggles playback. */
 function preventMouseFocus(e: MouseEvent<HTMLButtonElement>) {
   e.preventDefault()
-  if (document.activeElement instanceof HTMLElement) {
-    document.activeElement.blur()
-  }
 }
 
 /** Full | Loupe toggle and Layers popover positioned in the canvas top clearance. */
@@ -32,7 +36,58 @@ export function GraphControls() {
 
   const [layersOpen, setLayersOpen] = useState(false)
   const popoverRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
   const menuId = useId()
+
+  const closeMenu = (restoreFocus: boolean) => {
+    setLayersOpen(false)
+    if (restoreFocus) triggerRef.current?.focus()
+  }
+
+  useEffect(() => {
+    if (layersOpen)
+      menuRef.current?.querySelector<HTMLElement>('[role="menuitemcheckbox"]')?.focus()
+  }, [layersOpen])
+
+  /** Roving focus for the menu; handled keys are consumed so App shortcuts ignore them. */
+  const handleMenuKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const items = Array.from(
+      menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]') ?? [],
+    )
+    if (items.length === 0) return
+    const current = items.indexOf(document.activeElement as HTMLElement)
+    let next: number | null = null
+    switch (e.key) {
+      case 'ArrowDown':
+      case 'ArrowRight':
+        next = current < 0 ? 0 : (current + 1) % items.length
+        break
+      case 'ArrowUp':
+      case 'ArrowLeft':
+        next = current < 0 ? items.length - 1 : (current - 1 + items.length) % items.length
+        break
+      case 'Home':
+        next = 0
+        break
+      case 'End':
+        next = items.length - 1
+        break
+      case 'Escape':
+        e.preventDefault()
+        e.stopPropagation()
+        closeMenu(true)
+        return
+      case 'Tab':
+        closeMenu(false)
+        return
+      default:
+        return
+    }
+    e.preventDefault()
+    e.stopPropagation()
+    items[next].focus()
+  }
 
   useEffect(() => {
     if (!layersOpen) return
@@ -46,6 +101,7 @@ export function GraphControls() {
       if (e.key === 'Escape') {
         e.preventDefault()
         setLayersOpen(false)
+        if (popoverRef.current?.contains(document.activeElement)) triggerRef.current?.focus()
       }
     }
 
@@ -88,6 +144,7 @@ export function GraphControls() {
 
       <div ref={popoverRef} className="pointer-events-auto relative">
         <button
+          ref={triggerRef}
           type="button"
           onMouseDown={preventMouseFocus}
           onClick={() => setLayersOpen((open) => !open)}
@@ -109,7 +166,9 @@ export function GraphControls() {
 
         {layersOpen && (
           <div
+            ref={menuRef}
             id={menuId}
+            onKeyDown={handleMenuKeyDown}
             role="menu"
             aria-label="Graph layers"
             className="absolute right-0 mt-1.5 w-60 rounded-md border border-hairline bg-paper-active p-1.5 shadow-md"
