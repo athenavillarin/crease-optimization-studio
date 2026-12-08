@@ -1,24 +1,33 @@
-/* Design tokens: functional color roles and typography. Tune values here. */
+/* Design tokens: functional color roles, typography, and notebook base styles. */
 :root {
   --paper: #fbf8f1;
   --paper-active: #fffdf8;
   --frame: #f1ebdf;
   --hairline: #e2dacb;
+  --hairline-strong: #cfc5b3;
 
   --grid-minor: #e3e8ee;
   --grid-major: #c9d3de;
 
   --ink: #1f2a3d;
-  --ink-muted: #5b6577;
+  --ink-muted: #535d6e;
 
-  --accent: #b5563a;
-  --accent-2: #2f6fa3;
+  --accent: #a84b31;
+  --accent-2: #296494;
+
+  --valid: #2d6a4f;
+  --valid-surface: #eef6f1;
+  --warning: #8f5614;
+  --warning-surface: #fbf3e4;
+  --danger: #9e3528;
+  --danger-surface: #fbeee9;
+  --focus-ring: #296494;
 
   --vellum: rgb(196 210 226 / 0.45);
 
   --serif: 'Newsreader', 'Source Serif 4', Georgia, serif;
   --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, monospace;
+  --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, monospace;
 
   /* 5mm at the CSS reference resolution (96px per inch). */
   --grid-cell: 18.9px;
@@ -29,12 +38,20 @@
   --color-paper-active: var(--paper-active);
   --color-frame: var(--frame);
   --color-hairline: var(--hairline);
+  --color-hairline-strong: var(--hairline-strong);
   --color-grid-minor: var(--grid-minor);
   --color-grid-major: var(--grid-major);
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-accent: var(--accent);
   --color-accent-2: var(--accent-2);
+  --color-valid: var(--valid);
+  --color-valid-surface: var(--valid-surface);
+  --color-warning: var(--warning);
+  --color-warning-surface: var(--warning-surface);
+  --color-danger: var(--danger);
+  --color-danger-surface: var(--danger-surface);
+  --color-focus-ring: var(--focus-ring);
   --color-vellum: var(--vellum);
 
   --font-serif: var(--serif);
@@ -42,14 +59,51 @@
   --font-mono: var(--mono);
 }
 
-body {
-  background: var(--frame);
-  color: var(--ink);
-  font-family: var(--sans);
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--hairline-strong) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: var(--hairline-strong);
+    border-radius: 9999px;
+  }
+
+  body {
+    background: var(--frame);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  input[type='number'] {
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 .tabular {
   font-variant-numeric: tabular-nums;
+}
+
+.katex {
+  font-size: 1.02em;
+  line-height: 1.25;
+}
+
+.katex-display {
+  margin: 0.25em 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
