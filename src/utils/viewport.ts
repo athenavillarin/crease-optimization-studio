@@ -81,13 +81,14 @@ export function generateTicks(min: number, max: number, step: number): number[] 
   const endIdx = Math.floor(max / step + 1e-9)
   if (endIdx - startIdx > 10_000) return []
 
+  // Round to the step's own decimal places so ticks stay distinct however far the view zooms in.
+  const decimals = Math.min(Math.max(Math.ceil(-Math.log10(step) - 1e-9) + 1, 0), 100)
   const ticks: number[] = []
   for (let i = startIdx; i <= endIdx; i++) {
     const raw = i * step
-    const value = Math.abs(raw) < step * 1e-9 ? 0 : Number(raw.toPrecision(12))
-    if (value >= min - step * 1e-9 && value <= max + step * 1e-9) {
-      ticks.push(value)
-    }
+    const value = Math.abs(raw) < step * 1e-9 ? 0 : Number(raw.toFixed(decimals))
+    const inRange = value >= min - step * 1e-9 && value <= max + step * 1e-9
+    if (inRange && value !== ticks[ticks.length - 1]) ticks.push(value)
   }
   return ticks
 }
@@ -156,7 +157,20 @@ export function sampleCurve(
       const isIsolatedJump =
         jump > totalSpan * 0.45 && prevStep < jump * 0.1 && nextStep < jump * 0.1
 
-      if (isPoleFlip || isIsolatedJump) {
+      // A pole whose sides share a sign: the curve runs one way on both sides of the gap,
+      // but the jump across it goes the other way.
+      const before = current.length >= 2 ? prev.y - current[current.length - 2].y : 0
+      const after = nextPt && Number.isFinite(nextPt.y) ? nextPt.y - pt.y : 0
+      const across = pt.y - prev.y
+      const isReversedJump =
+        spread > 0 &&
+        jump > spread * 3 &&
+        Math.sign(before) === Math.sign(after) &&
+        Math.sign(before) !== 0 &&
+        Math.sign(across) === -Math.sign(before) &&
+        jump > 2 * Math.max(prevStep, nextStep)
+
+      if (isPoleFlip || isIsolatedJump || isReversedJump) {
         segments.push(current)
         current = []
       }

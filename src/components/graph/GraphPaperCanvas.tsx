@@ -118,24 +118,56 @@ function isMajorMultiple(value: number, majorStep: number): boolean {
   return Math.abs(ratio - Math.round(ratio)) < 1e-6
 }
 
-function formatTickLabel(value: number, step: number): string {
-  if (Math.abs(value) < step * 1e-9) return '0'
-  if (Math.abs(value) >= 1e5 || (Math.abs(value) > 0 && Math.abs(value) < 1e-4 && step < 1e-4)) {
-    return value.toExponential(2).replace(/\.?0+e/, 'e')
+const MAX_DECIMALS = 20
+/** Longest y-axis label that fits the left margin before ticks switch to offsets. */
+const MAX_Y_LABEL_CHARS = 7
+
+function clampDecimals(n: number): number {
+  return Math.min(Math.max(n, 0), MAX_DECIMALS)
+}
+
+/** Formats a value with just enough digits to tell apart values `resolution` apart. */
+function formatAtResolution(value: number, resolution: number): string {
+  if (!Number.isFinite(value)) return '—'
+  const magnitude = Math.abs(value)
+  const res = Number.isFinite(resolution) && resolution > 0 ? resolution : magnitude || 1
+  if (magnitude < res * 1e-9) return '0'
+  if (magnitude >= 1e5 || (magnitude < 1e-4 && res < 1e-4)) {
+    const digits = clampDecimals(Math.ceil(Math.log10(magnitude / res) - 1e-9))
+    return value.toExponential(digits).replace(/\.?0+e/, 'e')
   }
-  const decimals =
-    step > 0 && step < 1 ? Math.min(10, Math.max(0, Math.ceil(-Math.log10(step) - 1e-9))) : 0
-  const rounded = Number(value.toFixed(decimals))
+  const rounded = Number(value.toFixed(clampDecimals(Math.ceil(-Math.log10(res) - 1e-9))))
   return rounded === 0 ? '0' : String(rounded)
 }
 
-function formatCoord(value: number, digits = 5): string {
-  if (!Number.isFinite(value)) return '—'
-  if (Math.abs(value) < 1e-12) return '0'
-  if (Math.abs(value) >= 1e5 || Math.abs(value) < 1e-4) {
-    return value.toExponential(3).replace(/\.?0+e/, 'e')
+interface AxisLabels {
+  /** Label per tick, in tick order. */
+  labels: string[]
+  /** Value subtracted from every tick, or null when labels show the ticks themselves. */
+  base: number | null
+}
+
+/**
+ * Labels y-axis ticks. When full labels are too long for the margin (a deep zoom far from 0),
+ * ticks are labelled as offsets from a short base value shown in the axis title.
+ */
+function yAxisLabels(ticks: number[], step: number): AxisLabels {
+  const full = ticks.map((t) => formatAtResolution(t, step))
+  if (ticks.length === 0 || full.every((label) => label.length <= MAX_Y_LABEL_CHARS)) {
+    return { labels: full, base: null }
   }
-  return String(Number(value.toPrecision(digits)))
+  const span = Math.max(ticks[ticks.length - 1] - ticks[0], step)
+  const coarse = 10 ** Math.ceil(Math.log10(span))
+  const mid = (ticks[0] + ticks[ticks.length - 1]) / 2
+  const base = Number(formatAtResolution(Math.round(mid / coarse) * coarse, coarse))
+  return { labels: ticks.map((t) => formatAtResolution(t - base, step)), base }
+}
+
+/** Axis title for offset labels, e.g. `f(x) + 4` when ticks are measured from −4. */
+function offsetTitle(name: string, base: number | null): string {
+  if (base === null || base === 0) return name
+  const magnitude = formatAtResolution(Math.abs(base), Math.abs(base) * 1e-6)
+  return `${name} ${base < 0 ? '+' : '−'} ${magnitude}`
 }
 
 function buildPaths(
@@ -365,6 +397,8 @@ export function GraphPaperCanvas() {
   const derivYTicks = layers.derivativePlot
     ? generateTicks(derivViewport.yMin, derivViewport.yMax, derivYMajorStep)
     : []
+  const yLabels = yAxisLabels(yMajorTicks, yMajorStep)
+  const derivYLabels = yAxisLabels(derivYTicks, derivYMajorStep)
 
   const mainCurvePaths = useMemo(() => {
     if (!parsed) return []
@@ -871,7 +905,7 @@ export function GraphPaperCanvas() {
               (() => {
                 const cy = toMainY(activeCrease.fc)
                 if (cy < layout.mainTop - 4 || cy > layout.mainBottom + 4) return null
-                const labelText = `(${formatCoord(activeCrease.c, 4)}, ${formatCoord(activeCrease.fc, 4)})`
+                const labelText = `(${formatAtResolution(activeCrease.c, rec!.width / 10)}, ${formatAtResolution(activeCrease.fc, yMajorStep / 10)})`
                 const width = pillWidth(labelText)
                 const preferRight = cX! + 10 + width <= layout.right - 4
                 const rawX = preferRight ? cX! + 10 : cX! - 10 - width
@@ -894,7 +928,7 @@ export function GraphPaperCanvas() {
               optY <= layout.mainBottom + 4 &&
               (() => {
                 const title = stationaryTitle(validRun, input.objective)
-                const labelText = `${title}: x* = ${formatCoord(validRun.xStar, 6)}`
+                const labelText = `${title}: x* = ${formatAtResolution(validRun.xStar, validRun.finalWidth / 10)}`
                 const width = pillWidth(labelText)
                 const rawX = optX - width / 2
                 const rawY = optY - 28 < layout.mainTop + 4 ? optY + 12 : optY - 28
@@ -912,8 +946,8 @@ export function GraphPaperCanvas() {
             {showActiveBoundLabels &&
               rec &&
               (() => {
-                const aText = `a=${formatCoord(rec.a, 4)}`
-                const bText = `b=${formatCoord(rec.b, 4)}`
+                const aText = `a=${formatAtResolution(rec.a, rec.width / 10)}`
+                const bText = `b=${formatAtResolution(rec.b, rec.width / 10)}`
                 const aW = pillWidth(aText)
                 const bW = pillWidth(bText)
                 const fitsInside = pxActiveB - pxActiveA >= aW + bW + 14
@@ -1109,7 +1143,7 @@ export function GraphPaperCanvas() {
 
         {/* Left Y axis ticks & f(x) title */}
         <g>
-          {yMajorTicks.map((t) => {
+          {yMajorTicks.map((t, i) => {
             const py = toMainY(t)
             if (py < layout.mainTop + 6 || py > layout.mainBottom - 6) return null
             return (
@@ -1131,7 +1165,7 @@ export function GraphPaperCanvas() {
                   className="tabular"
                   style={{ fontFamily: 'var(--mono)' }}
                 >
-                  {formatTickLabel(t, yMajorStep)}
+                  {yLabels.labels[i]}
                 </text>
               </g>
             )
@@ -1146,7 +1180,7 @@ export function GraphPaperCanvas() {
             transform={`rotate(-90 16 ${layout.mainTop + layout.mainHeight / 2})`}
             style={{ fontFamily: 'var(--serif)' }}
           >
-            f(x)
+            {offsetTitle('f(x)', yLabels.base)}
           </text>
         </g>
 
@@ -1161,7 +1195,7 @@ export function GraphPaperCanvas() {
               fill="var(--accent-2)"
               style={{ fontFamily: 'var(--serif)' }}
             >
-              f′(x)
+              {offsetTitle('f′(x)', derivYLabels.base)}
             </text>
             <rect
               x={layout.left}
@@ -1280,7 +1314,7 @@ export function GraphPaperCanvas() {
               strokeWidth={1}
             />
 
-            {derivYTicks.map((t) => {
+            {derivYTicks.map((t, i) => {
               const py = toDerivY(t)
               if (py < layout.derivTop + 6 || py > layout.derivBottom - 6) return null
               return (
@@ -1302,7 +1336,7 @@ export function GraphPaperCanvas() {
                     className="tabular"
                     style={{ fontFamily: 'var(--mono)' }}
                   >
-                    {formatTickLabel(t, derivYMajorStep)}
+                    {derivYLabels.labels[i]}
                   </text>
                 </g>
               )
@@ -1334,7 +1368,7 @@ export function GraphPaperCanvas() {
                   className="tabular"
                   style={{ fontFamily: 'var(--mono)' }}
                 >
-                  {formatTickLabel(t, xMajorStep)}
+                  {formatAtResolution(t, xMajorStep)}
                 </text>
               </g>
             )
@@ -1369,7 +1403,7 @@ export function GraphPaperCanvas() {
       )}
 
       {showStatusError && (
-        <div className="pointer-events-none absolute bottom-11 left-18 max-w-md rounded-md border border-accent/40 bg-paper-active/95 px-3 py-1.5 text-xs text-ink">
+        <div className="tabular pointer-events-none absolute bottom-11 left-18 max-w-md rounded-md border border-accent/40 bg-paper-active/95 px-3 py-1.5 text-xs text-ink">
           {showStatusError}
         </div>
       )}
