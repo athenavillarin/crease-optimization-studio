@@ -1,4 +1,117 @@
+import type { SolverResult, StationaryClass, StopReason } from '@/engine/types'
+import { selectIsStale, useCreaseStore } from '@/store/useCreaseStore'
+import { formatNumber, marginNote } from '@/utils/formatters'
+
+type Success = Extract<SolverResult, { ok: true }>
+
+const STOP_REASONS: Record<StopReason, string> = {
+  tolerance: 'The interval width reached the tolerance ε.',
+  stationary: 'The search landed exactly on an optimum or stationary point.',
+  maxIter: 'The search stopped before the width reached ε.',
+  alreadyConverged: 'The starting interval was already within ε.',
+}
+
+const CLASSES: Record<StationaryClass, string> = {
+  localMin: 'Local minimum',
+  localMax: 'Local maximum',
+  inflection: 'Inflection point, not an optimum',
+}
+
 /** Ruled side notebook narrating the active iteration. */
 export function MarginNotes() {
-  return <section aria-label="MarginNotes">MarginNotes</section>
+  const result = useCreaseStore((s) => s.result)
+  const activeIteration = useCreaseStore((s) => s.activeIteration)
+  // The notes describe the solved run, even if the objective has been changed since.
+  const objective = useCreaseStore((s) => s.solvedInput?.objective ?? s.input.objective)
+  const isStale = useCreaseStore(selectIsStale)
+
+  const index = result?.ok ? Math.min(activeIteration, result.history.length - 1) : 0
+  const record = result?.ok ? result.history[index] : null
+
+  return (
+    <section
+      aria-label="Margin Notes"
+      className="flex flex-col gap-3 border border-hairline bg-paper p-4 text-sm"
+    >
+      <h2 className="font-serif text-lg font-semibold">Margin Notes</h2>
+
+      {isStale && (
+        <p role="status" className="border-l-2 border-accent pl-2">
+          Inputs have changed. Press Solve to update these notes.
+        </p>
+      )}
+
+      {result === null && <p className="text-ink-muted">Press Solve to see each fold explained.</p>}
+
+      {result && !result.ok && (
+        <p role="alert" className="border-l-2 border-accent pl-2">
+          {result.error.message}
+        </p>
+      )}
+
+      {result?.ok && record && (
+        <>
+          {result.warnings.map((warning) => (
+            <p key={warning.code} className="border-l-2 border-accent pl-2">
+              {warning.message}
+            </p>
+          ))}
+
+          <div className="border-t border-hairline pt-3">
+            <h3 className="tabular font-semibold">Iteration {record.k}</h3>
+            <p className="tabular mt-1 font-serif leading-relaxed">
+              {marginNote(record, objective)}
+            </p>
+          </div>
+
+          <Values
+            rows={[
+              ['a', record.a],
+              ['b', record.b],
+              ['c', record.c],
+              ['f′(c)', record.dfc],
+              ['Width', record.width],
+            ]}
+          />
+
+          {index === result.history.length - 1 && <ConvergedCard result={result} />}
+        </>
+      )}
+    </section>
+  )
+}
+
+/** Final estimate, why the run ended and, for a stationary hit, what kind of point it is. */
+function ConvergedCard({ result }: { result: Success }) {
+  const { stopReason, stationaryClass } = result
+  const converged = stopReason !== 'maxIter' && stationaryClass !== 'inflection'
+
+  return (
+    <div className="border-2 border-accent-2 bg-paper-active p-3">
+      <h3 className="font-serif text-base font-semibold">
+        {converged ? 'Converged' : 'Search stopped'}
+      </h3>
+      <Values
+        rows={[
+          ['x*', result.xStar],
+          ['f(x*)', result.fxStar],
+        ]}
+      />
+      <p className="mt-2">{STOP_REASONS[stopReason]}</p>
+      {stationaryClass && <p className="mt-1 font-semibold">{CLASSES[stationaryClass]}</p>}
+    </div>
+  )
+}
+
+function Values({ rows }: { rows: [string, number | null][] }) {
+  return (
+    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+      {rows.map(([label, value]) => (
+        <div key={label} className="contents">
+          <dt className="text-ink-muted">{label}</dt>
+          <dd className="tabular text-right">{formatNumber(value)}</dd>
+        </div>
+      ))}
+    </dl>
+  )
 }
