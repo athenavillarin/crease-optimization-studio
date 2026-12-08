@@ -1,6 +1,6 @@
 import type { SolverResult, StationaryClass, StopReason } from '@/engine/types'
 import { selectIsStale, useCreaseStore } from '@/store/useCreaseStore'
-import { formatNumber, formatSlope, marginNote } from '@/utils/formatters'
+import { digitsForTolerance, formatNumber, formatSlope, marginNote } from '@/utils/formatters'
 
 type Success = Extract<SolverResult, { ok: true }>
 
@@ -24,6 +24,8 @@ export function MarginNotes() {
   // The notes describe the solved run, even if the objective has been changed since.
   const objective = useCreaseStore((s) => s.solvedInput?.objective ?? s.input.objective)
   const isStale = useCreaseStore(selectIsStale)
+  // Only the solved run's ε counts, so the digits don't change while a new ε is typed.
+  const digits = useCreaseStore((s) => (s.solvedInput ? digitsForTolerance(s.solvedInput.tol) : 6))
 
   const index = result?.ok ? Math.max(0, Math.min(activeIteration, result.history.length - 1)) : 0
   const record = result?.ok ? result.history[index] : null
@@ -51,8 +53,9 @@ export function MarginNotes() {
 
       {result?.ok && record && (
         <>
-          {result.warnings.map((warning) => (
-            <p key={warning.code} className="tabular border-l-2 border-accent pl-2">
+          {result.warnings.map((warning, i) => (
+            // A run can carry two warnings with the same code (one per endpoint).
+            <p key={`${warning.code}-${i}`} className="tabular border-l-2 border-accent pl-2">
               {warning.message}
             </p>
           ))}
@@ -65,16 +68,17 @@ export function MarginNotes() {
           </div>
 
           <Values
+            digits={digits}
             rows={[
               ['a', record.a],
               ['b', record.b],
               ['c', record.c],
-              ['f′(c)', formatSlope(record.k, record.dfc)],
+              ['f′(c)', formatSlope(record.k, record.dfc, digits)],
               ['Width', record.width],
             ]}
           />
 
-          {index === result.history.length - 1 && <ConvergedCard result={result} />}
+          {index === result.history.length - 1 && <ConvergedCard result={result} digits={digits} />}
         </>
       )}
     </section>
@@ -82,7 +86,7 @@ export function MarginNotes() {
 }
 
 /** Final estimate, why the run ended and, for a stationary hit, what kind of point it is. */
-function ConvergedCard({ result }: { result: Success }) {
+function ConvergedCard({ result, digits }: { result: Success; digits: number }) {
   const { stopReason, stationaryClass } = result
   const converged = stopReason !== 'maxIter' && stationaryClass !== 'inflection'
 
@@ -92,6 +96,7 @@ function ConvergedCard({ result }: { result: Success }) {
         {converged ? 'Converged' : 'Search stopped'}
       </h3>
       <Values
+        digits={digits}
         rows={[
           ['x*', result.xStar],
           ['f(x*)', result.fxStar],
@@ -104,14 +109,14 @@ function ConvergedCard({ result }: { result: Success }) {
 }
 
 /** Label and value pairs; a string value is shown as already formatted. */
-function Values({ rows }: { rows: [string, number | string | null][] }) {
+function Values({ rows, digits }: { rows: [string, number | string | null][]; digits: number }) {
   return (
     <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
       {rows.map(([label, value]) => (
         <div key={label} className="contents">
           <dt className="text-ink-muted">{label}</dt>
           <dd className="tabular text-right">
-            {typeof value === 'string' ? value : formatNumber(value)}
+            {typeof value === 'string' ? value : formatNumber(value, digits)}
           </dd>
         </div>
       ))}

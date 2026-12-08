@@ -13,7 +13,7 @@ import type {
 } from '@/engine/types'
 import { selectIsStale, useCreaseStore } from '@/store/useCreaseStore'
 import { downloadCsv } from '@/utils/download'
-import { formatNumber, formatSlope } from '@/utils/formatters'
+import { digitsForTolerance, formatNumber, formatSlope } from '@/utils/formatters'
 
 type Success = Extract<SolverResult, { ok: true }>
 
@@ -208,7 +208,7 @@ function Sheet({ result, input, math, fields, generatedAt, className, onFieldCha
   const a0 = history[0].a
   const b0 = history[0].b
   const last = history.length - 1
-  const digits = digitsFor(input.tol)
+  const digits = digitsForTolerance(input.tol)
 
   return (
     <article className={`text-ink ${className}`}>
@@ -400,14 +400,6 @@ function signed(value: number): string {
   return value < 0 ? `(${text})` : text
 }
 
-/**
- * Decimal places that keep neighbouring iterations apart: one more than ε has, and never
- * fewer than the default 6, so a run to ε = 1e-12 doesn't show every late bound as `2`.
- */
-function digitsFor(tol: number): number {
-  return Math.max(6, Math.ceil(-Math.log10(tol)) + 1)
-}
-
 /** Display text for every ledger column. */
 function cells(
   { k, a, b, c, fc, dfc, width, error, update }: IterationRecord,
@@ -416,7 +408,7 @@ function cells(
   return [
     String(k),
     ...[a, b, c, fc].map((v) => formatNumber(v, digits)),
-    k > 0 && dfc === null ? formatSlope(k, dfc) : formatNumber(dfc, digits),
+    formatSlope(k, dfc, digits),
     formatNumber(width),
     formatNumber(error),
     update,
