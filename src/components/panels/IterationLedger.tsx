@@ -1,6 +1,6 @@
 import type { IterationRecord } from '@/engine/types'
 import { selectIsStale, useCreaseStore } from '@/store/useCreaseStore'
-import { formatNumber } from '@/utils/formatters'
+import { formatNumber, formatSlope } from '@/utils/formatters'
 
 const COLUMNS = ['k', 'a', 'b', 'c', 'f(c)', 'f′(c)', 'width', 'error', 'update']
 
@@ -27,7 +27,7 @@ export function IterationLedger() {
       {result === null && <p className="text-ink-muted">Press Solve to fill the table.</p>}
 
       {result && !result.ok && (
-        <p role="alert" className="border-2 border-accent bg-paper-active p-3">
+        <p role="alert" className="tabular border-2 border-accent bg-paper-active p-3">
           {result.error.message}
         </p>
       )}
@@ -45,8 +45,10 @@ export function IterationLedger() {
               </tr>
             </thead>
             <tbody>
-              {result.history.map((record) => {
-                const isActive = record.k === activeIteration
+              {result.history.map((record, i) => {
+                // Clamped the same way as Margin Notes, so both panels show the same row.
+                const isActive =
+                  i === Math.max(0, Math.min(activeIteration, result.history.length - 1))
                 return (
                   <tr
                     key={record.k}
@@ -77,10 +79,9 @@ export function IterationLedger() {
 
 /** Display text for every column after k. */
 function cells({ k, a, b, c, fc, dfc, width, error, update }: IterationRecord): string[] {
-  const slope = k > 0 && dfc === null ? 'undefined' : formatNumber(dfc)
   return [
     ...[a, b, c, fc].map((v) => formatNumber(v)),
-    slope,
+    formatSlope(k, dfc),
     formatNumber(width),
     formatNumber(error),
     update,
