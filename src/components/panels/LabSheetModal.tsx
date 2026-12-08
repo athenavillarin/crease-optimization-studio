@@ -74,6 +74,8 @@ export function LabSheetModal() {
   // The sheet describes the solved run, even if the inputs have changed since.
   const sheetInput = useCreaseStore((s) => s.solvedInput ?? s.input)
   const isStale = useCreaseStore(selectIsStale)
+  // Results stored with `setResult` have no recorded input, so the problem may not match them.
+  const inputUnknown = useCreaseStore((s) => s.solvedInput === null)
 
   const dialogRef = useRef<HTMLDialogElement>(null)
   const printButtonRef = useRef<HTMLButtonElement>(null)
@@ -137,9 +139,11 @@ export function LabSheetModal() {
               </button>
             </div>
 
-            {isStale && (
+            {(isStale || inputUnknown) && (
               <p role="status" className="mx-auto mt-4 max-w-[210mm] px-1 text-sm text-ink-muted">
-                Inputs changed after this run. This sheet shows the solved run.
+                {inputUnknown
+                  ? 'This run has no recorded inputs, so the Problem section shows the current inputs.'
+                  : 'Inputs changed after this run. This sheet shows the solved run.'}
               </p>
             )}
 
@@ -326,8 +330,9 @@ function Sheet({ result, input, math, fields, generatedAt, className, onFieldCha
         </dl>
         {result.warnings.length > 0 && (
           <ul className="mt-3 space-y-1 border-l-2 border-accent pl-3">
-            {result.warnings.map((warning) => (
-              <li key={warning.code} className="tabular">
+            {result.warnings.map((warning, i) => (
+              // A run can carry two warnings with the same code (one per endpoint).
+              <li key={`${warning.code}-${i}`} className="tabular">
                 {warning.message}
               </li>
             ))}
@@ -384,7 +389,8 @@ function methodSteps(objective: Objective): string[] {
     minimizing
       ? `If f′(c) < 0, f is falling, so the ${target} lies to the right: set a = c. If f′(c) > 0, set b = c.`
       : `If f′(c) > 0, f is rising, so the ${target} lies to the right: set a = c. If f′(c) < 0, set b = c.`,
-    'Repeat until the width |b − a| is at most ε, or stop early if f′(c) = 0.',
+    'Repeat until the width |b − a| is at most ε.',
+    'If f′(c) is zero (|f′(c)| ≤ 10⁻¹⁵) or undefined at a corner, compare the slopes just left and right of c: stop if c is a local minimum or maximum, otherwise keep bisecting.',
   ]
 }
 
