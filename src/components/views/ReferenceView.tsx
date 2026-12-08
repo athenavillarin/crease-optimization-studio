@@ -1,19 +1,16 @@
 import katex from 'katex'
 import { ArrowUpRight, RotateCcw } from 'lucide-react'
-import { useMemo, useState } from 'react'
-import { theoreticalBound } from '@/engine/bisection'
+import { useMemo, useState, type ReactNode } from 'react'
+import { isTinyTolerance, MAX_BOUND, resolveKMax, theoreticalBound } from '@/engine/bisection'
 import { useCreaseStore } from '@/store/useCreaseStore'
 import { formatNumber } from '@/utils/formatters'
-
-const MAX_BOUND_CAP = 2000
-const DEFAULT_K_MAX = 100
 
 const TOL_PRESETS = ['0.1', '0.01', '1e-4', '1e-6', '1e-9'] as const
 
 const CAVEATS: {
   title: string
   summary: string
-  detail: string
+  detail: ReactNode
   presetId?: string
   presetLabel?: string
 }[] = [
@@ -38,10 +35,13 @@ const CAVEATS: {
   {
     title: 'Boundary optima & monotonic curves',
     summary: 'An extremum can sit on an endpoint instead of inside (a, b).',
-    detail:
-      'If f′(a) and f′(b) share the same sign, there is no sign change to bisect and the solver ' +
-      'reports an error. If an endpoint has a zero slope or corner that is already the optimum, ' +
-      'Crease returns it immediately in 0 iterations.',
+    detail: (
+      <>
+        If f′(a) and f′(b) share the same sign, there is no sign change to bisect and the solver
+        reports an error. If an endpoint has a zero slope or corner that is already the optimum,
+        Crease returns it immediately in <span className="tabular">0</span> iterations.
+      </>
+    ),
     presetId: 'boundary-optimum',
     presetLabel: 'Boundary Optimum',
   },
@@ -148,10 +148,10 @@ function evaluateBound(
     finalWidth /= 2
   }
 
-  const hitCap = bound >= MAX_BOUND_CAP && finalWidth > tol
+  const hitCap = bound >= MAX_BOUND && finalWidth > tol
   const alreadyWithinTol = width <= tol
   const exceedsKMax = hitCap || bound > kMaxLimit
-  const tinyTol = tol < 1e-14 || tol < 4 * Number.EPSILON * Math.max(Math.abs(a), Math.abs(b))
+  const tinyTol = isTinyTolerance(a, b, tol)
   const rawLog2 = Math.log2(width) - Math.log2(tol)
 
   return {
@@ -180,10 +180,7 @@ export function ReferenceView() {
   const [aText, setAText] = useState(() => toFieldText(solverInput.a))
   const [bText, setBText] = useState(() => toFieldText(solverInput.b))
   const [tolText, setTolText] = useState(() => toFieldText(solverInput.tol))
-
-  const kMaxLimit = Number.isFinite(solverInput.kMax)
-    ? Math.max(1, Math.floor(solverInput.kMax))
-    : DEFAULT_K_MAX
+  const [kMaxLimit, setKMaxLimit] = useState(() => resolveKMax(solverInput.kMax))
 
   const calc = useMemo(
     () => evaluateBound(aText, bText, tolText, kMaxLimit),
@@ -194,6 +191,7 @@ export function ReferenceView() {
     setAText(toFieldText(solverInput.a))
     setBText(toFieldText(solverInput.b))
     setTolText(toFieldText(solverInput.tol))
+    setKMaxLimit(resolveKMax(solverInput.kMax))
   }
 
   return (
@@ -418,7 +416,7 @@ export function ReferenceView() {
 
           {!calc.ok ? (
             <p
-              role="alert"
+              role="status"
               className="rounded-md border-l-2 border-accent bg-paper p-3 text-sm text-ink"
             >
               {calc.message}
@@ -428,7 +426,7 @@ export function ReferenceView() {
               <div className="flex items-baseline justify-between gap-3 border-b border-hairline pb-3">
                 <span className="text-sm text-ink-muted">Required bisections (N)</span>
                 <span className="tabular font-mono text-3xl font-semibold text-accent">
-                  {calc.hitCap ? `> ${MAX_BOUND_CAP}` : calc.bound}
+                  {calc.hitCap ? `> ${MAX_BOUND}` : calc.bound}
                 </span>
               </div>
 
@@ -475,8 +473,9 @@ export function ReferenceView() {
                   role="status"
                   className="tabular border-l-2 border-accent pl-2.5 text-xs text-ink"
                 >
-                  Exceeds the {MAX_BOUND_CAP}-iteration bound cap (and the Solver&apos;s kMax ={' '}
-                  {kMaxLimit} limit). Increase ε or narrow [a, b].
+                  Exceeds the {MAX_BOUND}-iteration bound cap
+                  {kMaxLimit < MAX_BOUND && <> and the Solver&apos;s kMax = {kMaxLimit} limit</>}.
+                  Increase ε or narrow [a, b].
                 </p>
               ) : (
                 calc.exceedsKMax && (
