@@ -77,7 +77,11 @@ export function panViewport(
   return isValidViewport(next) ? next : { ...viewport }
 }
 
-/** Zooms by `factor` (> 1 zooms in) around a fixed data-space anchor. */
+/** Smallest and largest axis span that zooming can reach. */
+export const MIN_ZOOM_SPAN = 1e-9
+export const MAX_ZOOM_SPAN = 1e9
+
+/** Zooms by `factor` (> 1 zooms in) around a fixed data-space anchor, keeping each axis span within the zoom limits. */
 export function zoomViewport(viewport: Viewport, factor: number, anchor: Point): Viewport {
   const isValidViewport = (v: Viewport) =>
     Number.isFinite(v.xMin) &&
@@ -97,12 +101,18 @@ export function zoomViewport(viewport: Viewport, factor: number, anchor: Point):
   }
   if (factor === 1) return { ...viewport }
 
-  const inv = 1 / factor
+  const scaleFor = (span: number) =>
+    Math.min(
+      Math.max(1 / factor, Math.min(1, MIN_ZOOM_SPAN / span)),
+      Math.max(1, MAX_ZOOM_SPAN / span),
+    )
+  const sx = scaleFor(viewport.xMax - viewport.xMin)
+  const sy = scaleFor(viewport.yMax - viewport.yMin)
   const next: Viewport = {
-    xMin: anchor.x + (viewport.xMin - anchor.x) * inv,
-    xMax: anchor.x + (viewport.xMax - anchor.x) * inv,
-    yMin: anchor.y + (viewport.yMin - anchor.y) * inv,
-    yMax: anchor.y + (viewport.yMax - anchor.y) * inv,
+    xMin: anchor.x + (viewport.xMin - anchor.x) * sx,
+    xMax: anchor.x + (viewport.xMax - anchor.x) * sx,
+    yMin: anchor.y + (viewport.yMin - anchor.y) * sy,
+    yMax: anchor.y + (viewport.yMax - anchor.y) * sy,
   }
   return isValidViewport(next) ? next : { ...viewport }
 }

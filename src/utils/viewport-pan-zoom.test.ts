@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { createScales, panViewport, zoomViewport, type PlotSize, type Viewport } from './viewport'
+import {
+  createScales,
+  MAX_ZOOM_SPAN,
+  MIN_ZOOM_SPAN,
+  panViewport,
+  zoomViewport,
+  type PlotSize,
+  type Viewport,
+} from './viewport'
 
 const BASE: Viewport = { xMin: 0, xMax: 10, yMin: -5, yMax: 5 }
 const SIZE: PlotSize = { width: 500, height: 400 }
@@ -53,7 +61,25 @@ describe('zoomViewport', () => {
     expect(zoomViewport(BASE, -2, { x: 5, y: 0 })).toEqual(BASE)
     expect(zoomViewport(BASE, NaN, { x: 5, y: 0 })).toEqual(BASE)
     expect(zoomViewport(BASE, 2, { x: Infinity, y: 0 })).toEqual(BASE)
-    expect(zoomViewport(BASE, 1e30, { x: 5, y: 0 })).toEqual(BASE)
-    expect(zoomViewport(BASE, 1e-308, { x: 5, y: 0 })).toEqual(BASE)
+  })
+
+  it('clamps extreme factors to the zoom limits', () => {
+    const tiny = zoomViewport(BASE, 1e30, { x: 5, y: 0 })
+    expect(tiny.xMax - tiny.xMin).toBeCloseTo(MIN_ZOOM_SPAN, 15)
+    expect(tiny.yMax - tiny.yMin).toBeCloseTo(MIN_ZOOM_SPAN, 15)
+    const huge = zoomViewport(BASE, 1e-308, { x: 5, y: 0 })
+    expect((huge.xMax - huge.xMin) / MAX_ZOOM_SPAN).toBeCloseTo(1, 9)
+    expect((huge.yMax - huge.yMin) / MAX_ZOOM_SPAN).toBeCloseTo(1, 9)
+  })
+
+  it('stops at the zoom limits under repeated zooming', () => {
+    let zoomedIn = BASE
+    let zoomedOut = BASE
+    for (let i = 0; i < 200; i++) {
+      zoomedIn = zoomViewport(zoomedIn, 1.5, { x: 5, y: 0 })
+      zoomedOut = zoomViewport(zoomedOut, 1 / 1.5, { x: 5, y: 0 })
+    }
+    expect(zoomedIn.xMax - zoomedIn.xMin).toBeCloseTo(MIN_ZOOM_SPAN, 15)
+    expect((zoomedOut.xMax - zoomedOut.xMin) / MAX_ZOOM_SPAN).toBeCloseTo(1, 9)
   })
 })

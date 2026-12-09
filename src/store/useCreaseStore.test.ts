@@ -229,6 +229,13 @@ describe('customViewport', () => {
     expect(store().customViewport).toBeNull()
   })
 
+  it('survives an iteration change in Loupe mode', () => {
+    store().setViewportMode('loupe')
+    store().setCustomViewport(view)
+    store().setActiveIteration(store().activeIteration + 1)
+    expect(store().customViewport).toEqual(view)
+  })
+
   it('survives a tolerance edit', () => {
     store().setCustomViewport(view)
     store().setInput({ tol: 0.5 })

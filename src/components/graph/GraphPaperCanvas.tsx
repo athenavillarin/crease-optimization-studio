@@ -388,7 +388,8 @@ export function GraphPaperCanvas() {
     if (!el) return
     const onWheel = (e: WheelEvent) => {
       const live = wheelRef.current
-      if (!live.canInteract) return
+      if (!live.canInteract || dragRef.current) return
+      if (!e.ctrlKey && !e.metaKey) return
       e.preventDefault()
       const state = useCreaseStore.getState()
       const current = state.customViewport ?? live.mainViewport
@@ -401,7 +402,13 @@ export function GraphPaperCanvas() {
         x: scales.x.invert(Math.min(Math.max(px, 0), width)),
         y: py >= 0 && py <= mainHeight ? scales.y.invert(py) : (current.yMin + current.yMax) / 2,
       }
-      const factor = Math.min(2, Math.max(0.5, Math.exp(-e.deltaY * 0.002)))
+      const deltaPx =
+        e.deltaMode === WheelEvent.DOM_DELTA_LINE
+          ? e.deltaY * 16
+          : e.deltaMode === WheelEvent.DOM_DELTA_PAGE
+            ? e.deltaY * el.clientHeight
+            : e.deltaY
+      const factor = Math.min(2, Math.max(0.5, Math.exp(-deltaPx * 0.002)))
       state.setCustomViewport(zoomViewport(current, factor, anchor))
     }
     el.addEventListener('wheel', onWheel, { passive: false })
@@ -460,11 +467,12 @@ export function GraphPaperCanvas() {
 
     const px = Math.min(Math.max(p.x, layout.left), layout.right) - layout.left
     const step = niceTickStep(mainViewport.xMax - mainViewport.xMin, 200)
-    const rawValue = Math.min(
-      Math.max(mainScales.x.invert(px) + drag.offsetX, mainViewport.xMin),
-      mainViewport.xMax,
+    const minValue = Math.ceil(mainViewport.xMin / step) * step
+    const maxValue = Math.floor(mainViewport.xMax / step) * step
+    let value = Math.min(
+      Math.max(Math.round((mainScales.x.invert(px) + drag.offsetX) / step) * step, minValue),
+      maxValue,
     )
-    let value = Math.round(rawValue / step) * step
     if (drag.kind === 'a' && Number.isFinite(input.b)) value = Math.min(value, input.b - step)
     if (drag.kind === 'b' && Number.isFinite(input.a)) value = Math.max(value, input.a + step)
     value = Number(value.toPrecision(12))
@@ -757,8 +765,9 @@ export function GraphPaperCanvas() {
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={endDrag}
+        onPointerCancel={endDrag}
         onLostPointerCapture={endDrag}
-        style={{ touchAction: canInteract ? 'none' : undefined }}
+        style={{ touchAction: canInteract ? 'pan-y' : undefined }}
       >
         <defs>
           <clipPath id={mainClipId}>
@@ -1204,6 +1213,7 @@ export function GraphPaperCanvas() {
             >
               <rect
                 data-bound="a"
+                style={{ touchAction: canInteract ? 'none' : undefined }}
                 x={boundHitTargets.a.x}
                 y={-28}
                 width={boundHitTargets.a.width}
@@ -1244,6 +1254,7 @@ export function GraphPaperCanvas() {
             >
               <rect
                 data-bound="b"
+                style={{ touchAction: canInteract ? 'none' : undefined }}
                 x={boundHitTargets.b.x}
                 y={-28}
                 width={boundHitTargets.b.width}

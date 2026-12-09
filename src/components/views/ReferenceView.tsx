@@ -83,7 +83,7 @@ function MathTex({ tex, display = false }: { tex: string; display?: boolean }) {
   )
   return display ? (
     <div
-      className="w-full max-w-full overflow-x-auto overflow-y-hidden py-1"
+      className="w-full max-w-full overflow-x-auto overflow-y-hidden py-2"
       dangerouslySetInnerHTML={{ __html: html }}
     />
   ) : (
