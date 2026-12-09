@@ -373,3 +373,21 @@ export function tangentSegment(
     { x: cx + ux * half, y: cy + uy * half },
   ]
 }
+
+/** The automatic view: the active bracket in Loupe, otherwise the initial bracket. */
+export function autoViewport(
+  f: ((x: number) => number) | null,
+  run: { history: { a: number; b: number }[] } | null,
+  iteration: number,
+  mode: 'full' | 'loupe',
+  input: { a: number; b: number },
+): Viewport {
+  if (run && mode === 'loupe') {
+    const rec = run.history[Math.min(Math.max(iteration, 0), run.history.length - 1)]
+    return fitViewport(f, rec.a, rec.b, { xPadFraction: 0.45, yPadFraction: 0.2 })
+  }
+  const valid = Number.isFinite(input.a) && Number.isFinite(input.b) && input.a < input.b
+  const a = run ? run.history[0].a : valid ? input.a : -5
+  const b = run ? run.history[0].b : valid ? input.b : 5
+  return fitViewport(f, a, b, { xPadFraction: 0.22, yPadFraction: 0.18 })
+}

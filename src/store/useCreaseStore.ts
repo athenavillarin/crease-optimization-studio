@@ -8,6 +8,7 @@ import {
 } from '@/engine/parser'
 import { PRESETS } from '@/engine/presets'
 import type { ParsedFunction, SolverInput, SolverResult, View } from '@/engine/types'
+import type { Viewport } from '@/utils/viewport'
 
 export type InputMode = 'polynomial' | 'expression'
 export type ViewportMode = 'full' | 'loupe'
@@ -41,6 +42,8 @@ export interface CreaseState {
   activeIteration: number
   isPlaying: boolean
   viewportMode: ViewportMode
+  /** Manual pan/zoom view; null means fit automatically. */
+  customViewport: Viewport | null
   layers: Layers
   practice: PracticeProgress
   /** Whether the Lab Sheet is open. A new result always closes it. */
@@ -64,6 +67,7 @@ export interface CreaseState {
   setActiveIteration: (k: number) => void
   setPlaying: (playing: boolean) => void
   setViewportMode: (mode: ViewportMode) => void
+  setCustomViewport: (viewport: Viewport | null) => void
   toggleLayer: (key: keyof Layers) => void
   recordPrediction: (correct: boolean) => void
   resetPractice: () => void
@@ -126,6 +130,7 @@ export const useCreaseStore = create<CreaseState>()((set, get) => ({
   activeIteration: 0,
   isPlaying: false,
   viewportMode: 'full',
+  customViewport: null,
   layers: {
     labels: true,
     tangent: true,
@@ -136,25 +141,33 @@ export const useCreaseStore = create<CreaseState>()((set, get) => ({
   practice: { correct: 0, total: 0 },
   labSheetOpen: false,
 
-  setView: (view) => set({ view }),
+  setView: (view) => set({ view, customViewport: null }),
   setInput: (patch) =>
-    set((s) => ({
-      input: { ...s.input, ...patch },
-      ...(patch.expr !== undefined ? parseState(patch.expr) : {}),
-    })),
+    set((s) => {
+      const input = { ...s.input, ...patch }
+      const reframe = (['expr', 'a', 'b'] as const).some((k) => !Object.is(input[k], s.input[k]))
+      return {
+        input,
+        ...(patch.expr !== undefined ? parseState(patch.expr) : {}),
+        ...(reframe ? { customViewport: null } : {}),
+      }
+    }),
   setInputMode: (inputMode) =>
     set((s) => {
       if (inputMode === 'expression') return { inputMode, ...parseState(s.input.expr) }
       const coefficients = polynomialCoefficientsOf(s.input.expr)
       if (coefficients) return { inputMode, coefficients }
-      return { inputMode, ...coefficientState(s.coefficients, s.input) }
+      const next = coefficientState(s.coefficients, s.input)
+      const reframe = next.input.expr !== s.input.expr
+      return { inputMode, ...next, ...(reframe ? { customViewport: null } : {}) }
     }),
   setCoefficients: (coefficients) =>
-    set((s) =>
-      s.inputMode === 'polynomial'
-        ? { coefficients, ...coefficientState(coefficients, s.input) }
-        : { coefficients },
-    ),
+    set((s) => {
+      if (s.inputMode !== 'polynomial') return { coefficients }
+      const next = coefficientState(coefficients, s.input)
+      const reframe = next.input.expr !== s.input.expr
+      return { coefficients, ...next, ...(reframe ? { customViewport: null } : {}) }
+    }),
   solve: () => {
     const { input, inputMode, coefficients } = get()
     const error = inputMode === 'polynomial' ? coefficientError(coefficients) : null
@@ -167,6 +180,7 @@ export const useCreaseStore = create<CreaseState>()((set, get) => ({
       activeIteration: 0,
       isPlaying: false,
       labSheetOpen: false,
+      customViewport: null,
     })
   },
   loadPreset: (id) => {
@@ -177,10 +191,24 @@ export const useCreaseStore = create<CreaseState>()((set, get) => ({
     get().solve()
   },
   setResult: (result) =>
-    set({ result, solvedInput: null, activeIteration: 0, isPlaying: false, labSheetOpen: false }),
-  setActiveIteration: (activeIteration) => set({ activeIteration }),
+    set({
+      result,
+      solvedInput: null,
+      activeIteration: 0,
+      isPlaying: false,
+      labSheetOpen: false,
+      customViewport: null,
+    }),
+  setActiveIteration: (activeIteration) =>
+    set((s) => ({
+      activeIteration,
+      ...(s.viewportMode === 'loupe' && activeIteration !== s.activeIteration
+        ? { customViewport: null }
+        : {}),
+    })),
   setPlaying: (isPlaying) => set({ isPlaying }),
-  setViewportMode: (viewportMode) => set({ viewportMode }),
+  setViewportMode: (viewportMode) => set({ viewportMode, customViewport: null }),
+  setCustomViewport: (customViewport) => set({ customViewport }),
   toggleLayer: (key) => set((s) => ({ layers: { ...s.layers, [key]: !s.layers[key] } })),
   recordPrediction: (correct) =>
     set((s) => ({

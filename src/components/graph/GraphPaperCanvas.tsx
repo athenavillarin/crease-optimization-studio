@@ -1,13 +1,23 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
 import type { IterationRecord, SolverResult } from '@/engine/types'
 import { selectIsStale, useCreaseStore } from '@/store/useCreaseStore'
 import {
+  autoViewport,
   createScales,
   fitViewport,
   generateTicks,
   niceTickStep,
+  panViewport,
   sampleCurve,
   tangentSegment,
+  zoomViewport,
   type PlotSize,
   type Point,
   type Scales,
@@ -285,8 +295,17 @@ export function GraphPaperCanvas() {
   const viewportMode = useCreaseStore((s) => s.viewportMode)
   const layers = useCreaseStore((s) => s.layers)
   const isStale = useCreaseStore(selectIsStale)
+  const customViewport = useCreaseStore((s) => s.customViewport)
+  const setCustomViewport = useCreaseStore((s) => s.setCustomViewport)
+  const setInput = useCreaseStore((s) => s.setInput)
 
   const [size, setSize] = useState<PlotSize>(FALLBACK_SIZE)
+  const [frozen, setFrozen] = useState<{ main: Viewport; deriv: Viewport } | null>(null)
+  const dragRef = useRef<
+    | { kind: 'pan'; x: number; y: number; inDeriv: boolean }
+    | { kind: 'a' | 'b'; x: number; y: number; offsetX: number; didChange: boolean }
+    | null
+  >(null)
 
   useEffect(() => {
     const el = containerRef.current
@@ -325,15 +344,14 @@ export function GraphPaperCanvas() {
   const a0 = validRun ? validRun.history[0].a : hasValidInputBounds ? input.a : -5
   const b0 = validRun ? validRun.history[0].b : hasValidInputBounds ? input.b : 5
 
-  const mainViewport: Viewport = useMemo(() => {
-    const f = parsed?.f ?? null
-    if (validRun && rec && viewportMode === 'loupe') {
-      return fitViewport(f, rec.a, rec.b, { xPadFraction: 0.45, yPadFraction: 0.2 })
-    }
-    return fitViewport(f, a0, b0, { xPadFraction: 0.22, yPadFraction: 0.18 })
-  }, [parsed, validRun, rec, viewportMode, a0, b0])
+  const autoMain = useMemo(
+    () => autoViewport(parsed?.f ?? null, validRun, idx, viewportMode, input),
+    [parsed, validRun, idx, viewportMode, input],
+  )
+  const mainViewport: Viewport = frozen?.main ?? customViewport ?? autoMain
 
   const derivViewport: Viewport = useMemo(() => {
+    if (frozen) return frozen.deriv
     const df = parsed?.df ?? null
     const fitLo = validRun && rec && viewportMode === 'loupe' ? rec.a : a0
     const fitHi = validRun && rec && viewportMode === 'loupe' ? rec.b : b0
@@ -344,7 +362,7 @@ export function GraphPaperCanvas() {
       yMin: fitted.yMin,
       yMax: fitted.yMax,
     }
-  }, [parsed, validRun, rec, viewportMode, a0, b0, mainViewport.xMin, mainViewport.xMax])
+  }, [frozen, parsed, validRun, rec, viewportMode, a0, b0, mainViewport.xMin, mainViewport.xMax])
 
   const mainScales = useMemo(
     () => createScales(mainViewport, { width: layout.width, height: layout.mainHeight }),
@@ -359,6 +377,111 @@ export function GraphPaperCanvas() {
       }),
     [derivViewport, layout.width, layout.derivHeight],
   )
+
+  const canInteract = view === 'solver' && parsed !== null
+
+  const wheelRef = useRef({ canInteract, mainViewport, layout })
+  wheelRef.current = { canInteract, mainViewport, layout }
+
+  useEffect(() => {
+    const el = containerRef.current
+    if (!el) return
+    const onWheel = (e: WheelEvent) => {
+      const live = wheelRef.current
+      if (!live.canInteract) return
+      e.preventDefault()
+      const state = useCreaseStore.getState()
+      const current = state.customViewport ?? live.mainViewport
+      const { left, mainTop, width, mainHeight } = live.layout
+      const rect = el.getBoundingClientRect()
+      const px = e.clientX - rect.left - el.clientLeft - left
+      const py = e.clientY - rect.top - el.clientTop - mainTop
+      const scales = createScales(current, { width, height: mainHeight })
+      const anchor = {
+        x: scales.x.invert(Math.min(Math.max(px, 0), width)),
+        y: py >= 0 && py <= mainHeight ? scales.y.invert(py) : (current.yMin + current.yMax) / 2,
+      }
+      const factor = Math.min(2, Math.max(0.5, Math.exp(-e.deltaY * 0.002)))
+      state.setCustomViewport(zoomViewport(current, factor, anchor))
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [])
+
+  const pointerPosition = (e: ReactPointerEvent<SVGSVGElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top }
+  }
+
+  const handlePointerDown = (e: ReactPointerEvent<SVGSVGElement>) => {
+    if (!canInteract || e.button !== 0) return
+    const p = pointerPosition(e)
+    const bound = (e.target as Element).closest('[data-bound]')?.getAttribute('data-bound')
+    const inX = p.x >= layout.left && p.x <= layout.right
+    const inMain = inX && p.y >= layout.mainTop && p.y <= layout.mainBottom
+    const inDeriv =
+      inX && layers.derivativePlot && p.y >= layout.derivTop && p.y <= layout.derivBottom
+
+    if (bound === 'a' || bound === 'b') {
+      const pointerX = Math.min(Math.max(p.x - layout.left, 0), layout.width)
+      const boundValue = bound === 'a' ? a0 : b0
+      dragRef.current = {
+        kind: bound,
+        ...p,
+        offsetX: boundValue - mainScales.x.invert(pointerX),
+        didChange: false,
+      }
+      setFrozen({ main: mainViewport, deriv: derivViewport })
+    } else if (inMain || inDeriv) {
+      dragRef.current = { kind: 'pan', ...p, inDeriv }
+    } else {
+      return
+    }
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+
+  const handlePointerMove = (e: ReactPointerEvent<SVGSVGElement>) => {
+    const drag = dragRef.current
+    if (!drag) return
+    const p = pointerPosition(e)
+
+    if (drag.kind === 'pan') {
+      const dx = p.x - drag.x
+      const dy = drag.inDeriv ? 0 : p.y - drag.y
+      if (dx === 0 && dy === 0) return
+      const current = useCreaseStore.getState().customViewport ?? mainViewport
+      setCustomViewport(
+        panViewport(current, dx, dy, { width: layout.width, height: layout.mainHeight }),
+      )
+      drag.x = p.x
+      drag.y = p.y
+      return
+    }
+
+    const px = Math.min(Math.max(p.x, layout.left), layout.right) - layout.left
+    const step = niceTickStep(mainViewport.xMax - mainViewport.xMin, 200)
+    const rawValue = Math.min(
+      Math.max(mainScales.x.invert(px) + drag.offsetX, mainViewport.xMin),
+      mainViewport.xMax,
+    )
+    let value = Math.round(rawValue / step) * step
+    if (drag.kind === 'a' && Number.isFinite(input.b)) value = Math.min(value, input.b - step)
+    if (drag.kind === 'b' && Number.isFinite(input.a)) value = Math.max(value, input.a + step)
+    value = Number(value.toPrecision(12))
+    if (!Object.is(value, useCreaseStore.getState().input[drag.kind])) {
+      drag.didChange = true
+      setInput(drag.kind === 'a' ? { a: value } : { b: value })
+    }
+  }
+
+  const endDrag = () => {
+    const drag = dragRef.current
+    if (drag && drag.kind !== 'pan' && drag.didChange && frozen) {
+      useCreaseStore.getState().setCustomViewport(frozen.main)
+    }
+    dragRef.current = null
+    setFrozen(null)
+  }
 
   const toMainX = (x: number) => layout.left + mainScales.x(x)
   const toMainY = (y: number) => layout.mainTop + mainScales.y(y)
@@ -476,6 +599,17 @@ export function GraphPaperCanvas() {
   const showInitialBracketHighlight = validRun !== null || (parsed !== null && hasValidInputBounds)
   const pxA0 = toMainX(a0)
   const pxB0 = toMainX(b0)
+  const boundGapPx = Math.max(0, pxB0 - pxA0)
+  const boundHitTargets =
+    boundGapPx < 32
+      ? {
+          a: { x: -24, width: 24 + boundGapPx / 2 },
+          b: { x: -boundGapPx / 2, width: 24 + boundGapPx / 2 },
+        }
+      : {
+          a: { x: -16, width: 32 },
+          b: { x: -16, width: 32 },
+        }
   const pxActiveA = activeA !== null ? toMainX(activeA) : pxA0
   const pxActiveB = activeB !== null ? toMainX(activeB) : pxB0
 
@@ -620,6 +754,11 @@ export function GraphPaperCanvas() {
         className="block w-full h-full select-none"
         role="img"
         aria-label="Bisection optimization graph"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={endDrag}
+        onLostPointerCapture={endDrag}
+        style={{ touchAction: canInteract ? 'none' : undefined }}
       >
         <defs>
           <clipPath id={mainClipId}>
@@ -1059,55 +1198,83 @@ export function GraphPaperCanvas() {
 
           {/* Pinned `a` and `b` markers at [a0, b0] */}
           {showInitialBracketHighlight && a0Visible && (
-            <g transform={`translate(${pxA0}, ${layout.mainTop})`}>
-              <polygon points="0,0 -4,-6 4,-6" fill="var(--ink)" />
+            <g
+              className={canInteract ? 'cursor-ew-resize' : undefined}
+              transform={`translate(${pxA0}, ${layout.mainTop})`}
+            >
               <rect
-                x={-9}
-                y={-22}
-                width={18}
-                height={15}
-                rx={3}
-                fill="var(--paper-active)"
-                stroke="var(--hairline)"
-                strokeWidth={1}
+                data-bound="a"
+                x={boundHitTargets.a.x}
+                y={-28}
+                width={boundHitTargets.a.width}
+                height={40}
+                fill="transparent"
+                pointerEvents="all"
               />
-              <text
-                x={0}
-                y={-11}
-                textAnchor="middle"
-                fontSize={10.5}
-                fontWeight={600}
-                fill="var(--ink)"
-                style={{ fontFamily: 'var(--mono)' }}
-              >
-                a
-              </text>
+              <g pointerEvents="none">
+                <polygon points="0,0 -4,-6 4,-6" fill="var(--ink)" />
+                <rect
+                  x={-9}
+                  y={-22}
+                  width={18}
+                  height={15}
+                  rx={3}
+                  fill="var(--paper-active)"
+                  stroke="var(--hairline)"
+                  strokeWidth={1}
+                />
+                <text
+                  x={0}
+                  y={-11}
+                  textAnchor="middle"
+                  fontSize={10.5}
+                  fontWeight={600}
+                  fill="var(--ink)"
+                  style={{ fontFamily: 'var(--mono)' }}
+                >
+                  a
+                </text>
+              </g>
             </g>
           )}
           {showInitialBracketHighlight && b0Visible && (
-            <g transform={`translate(${pxB0}, ${layout.mainTop})`}>
-              <polygon points="0,0 -4,-6 4,-6" fill="var(--ink)" />
+            <g
+              className={canInteract ? 'cursor-ew-resize' : undefined}
+              transform={`translate(${pxB0}, ${layout.mainTop})`}
+            >
               <rect
-                x={-9}
-                y={-22}
-                width={18}
-                height={15}
-                rx={3}
-                fill="var(--paper-active)"
-                stroke="var(--hairline)"
-                strokeWidth={1}
+                data-bound="b"
+                x={boundHitTargets.b.x}
+                y={-28}
+                width={boundHitTargets.b.width}
+                height={40}
+                fill="transparent"
+                pointerEvents="all"
               />
-              <text
-                x={0}
-                y={-11}
-                textAnchor="middle"
-                fontSize={10.5}
-                fontWeight={600}
-                fill="var(--ink)"
-                style={{ fontFamily: 'var(--mono)' }}
-              >
-                b
-              </text>
+              <g pointerEvents="none">
+                <polygon points="0,0 -4,-6 4,-6" fill="var(--ink)" />
+                <rect
+                  x={-9}
+                  y={-22}
+                  width={18}
+                  height={15}
+                  rx={3}
+                  fill="var(--paper-active)"
+                  stroke="var(--hairline)"
+                  strokeWidth={1}
+                />
+                <text
+                  x={0}
+                  y={-11}
+                  textAnchor="middle"
+                  fontSize={10.5}
+                  fontWeight={600}
+                  fill="var(--ink)"
+                  style={{ fontFamily: 'var(--mono)' }}
+                >
+                  b
+                </text>
+              </g>
             </g>
           )}
 

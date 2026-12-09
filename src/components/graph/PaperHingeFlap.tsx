@@ -31,9 +31,9 @@ interface FoldState {
   side: 'left' | 'right'
   xStart: number
   xEnd: number
-  /** Bracket on screen before the step, which frames the fold in Loupe mode. */
-  prevA: number
-  prevB: number
+  /** Active bracket after the step, matching GraphPaperCanvas's Loupe viewport. */
+  nextA: number
+  nextB: number
 }
 
 interface FoldPx {
@@ -125,6 +125,7 @@ export function PaperHingeFlap() {
   const result = useCreaseStore((s) => s.result)
   const activeIteration = useCreaseStore((s) => s.activeIteration)
   const viewportMode = useCreaseStore((s) => s.viewportMode)
+  const customViewport = useCreaseStore((s) => s.customViewport)
   const shading = useCreaseStore((s) => s.layers.shading)
   const showDerivative = useCreaseStore((s) => s.layers.derivativePlot)
   const isStale = useCreaseStore(selectIsStale)
@@ -190,23 +191,24 @@ export function PaperHingeFlap() {
       side,
       xStart: side === 'left' ? prevRec.a : rec.c,
       xEnd: side === 'left' ? rec.c : prevRec.b,
-      prevA: prevRec.a,
-      prevB: prevRec.b,
+      nextA: rec.a,
+      nextB: rec.b,
     })
   }, [validRun, idx])
 
   const foldPx = useMemo<FoldPx | null>(() => {
     if (!fold || !validRun) return null
     const viewport =
-      viewportMode === 'loupe'
-        ? fitViewport(null, fold.prevA, fold.prevB, { xPadFraction: 0.45 })
-        : fitViewport(null, validRun.history[0].a, validRun.history[0].b, { xPadFraction: 0.22 })
+      customViewport ??
+      (viewportMode === 'loupe'
+        ? fitViewport(null, fold.nextA, fold.nextB, { xPadFraction: 0.45 })
+        : fitViewport(null, validRun.history[0].a, validRun.history[0].b, { xPadFraction: 0.22 }))
     const scales = createScales(viewport, { width: layout.main.width, height: 1 })
     const leftPx = scales.x(fold.xStart)
     const widthPx = scales.x(fold.xEnd) - leftPx
     if (!Number.isFinite(leftPx) || !Number.isFinite(widthPx) || widthPx < 1) return null
     return { id: fold.id, side: fold.side, leftPx, widthPx }
-  }, [fold, validRun, viewportMode, layout.main.width])
+  }, [fold, validRun, viewportMode, customViewport, layout.main.width])
 
   const clearFold = fold ? () => setFold((curr) => (curr?.id === fold.id ? null : curr)) : undefined
 
