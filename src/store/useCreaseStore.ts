@@ -199,13 +199,7 @@ export const useCreaseStore = create<CreaseState>()((set, get) => ({
       labSheetOpen: false,
       customViewport: null,
     }),
-  setActiveIteration: (activeIteration) =>
-    set((s) => ({
-      activeIteration,
-      ...(s.viewportMode === 'loupe' && activeIteration !== s.activeIteration
-        ? { customViewport: null }
-        : {}),
-    })),
+  setActiveIteration: (activeIteration) => set({ activeIteration }),
   setPlaying: (isPlaying) => set({ isPlaying }),
   setViewportMode: (viewportMode) => set({ viewportMode, customViewport: null }),
   setCustomViewport: (customViewport) => set({ customViewport }),
