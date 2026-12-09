@@ -82,7 +82,10 @@ function MathTex({ tex, display = false }: { tex: string; display?: boolean }) {
     [tex, display],
   )
   return display ? (
-    <div className="overflow-x-auto py-1" dangerouslySetInnerHTML={{ __html: html }} />
+    <div
+      className="w-full max-w-full overflow-x-auto overflow-y-hidden py-1"
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
   ) : (
     <span dangerouslySetInnerHTML={{ __html: html }} />
   )
@@ -195,10 +198,10 @@ export function ReferenceView() {
   }
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-6 p-6 text-ink">
-      <header className="border-b border-hairline pb-4">
+    <div className="mx-auto flex w-full max-w-full min-w-0 flex-col gap-6 overflow-x-clip px-3 py-3 text-ink sm:max-w-5xl sm:px-5 sm:py-4 lg:p-6">
+      <header className="w-full max-w-full min-w-0 border-b border-hairline pb-4">
         <p className="text-xs font-medium tracking-widest text-ink-muted uppercase">Reference</p>
-        <h2 className="mt-1 font-serif text-3xl font-semibold">
+        <h2 className="mt-1 break-words font-serif text-2xl font-semibold sm:text-3xl">
           Derivative-Based Bisection Method
         </h2>
         <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-ink-muted">
@@ -208,25 +211,25 @@ export function ReferenceView() {
         </p>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[1.25fr_1fr] lg:items-start">
+      <div className="grid w-full min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start">
         {/* Algorithm walkthrough */}
         <section
           aria-labelledby="ref-walkthrough"
-          className="flex flex-col gap-4 rounded-lg border border-hairline bg-paper-active p-5"
+          className="flex w-full max-w-full min-w-0 flex-col gap-4 rounded-lg border border-hairline bg-paper-active p-4 sm:p-5"
         >
           <h3 id="ref-walkthrough" className="font-serif text-xl font-semibold">
             Algorithm Walkthrough
           </h3>
 
-          <div className="rounded-md border border-hairline bg-paper p-3.5 text-sm">
+          <div className="w-full max-w-full min-w-0 rounded-md border border-hairline bg-paper p-3.5 text-sm">
             <p className="font-medium text-ink">Required bracket condition</p>
             <ul className="mt-2 space-y-1.5 text-ink-muted">
-              <li>
+              <li className="min-w-0">
                 <strong className="text-ink">Minimize:</strong>{' '}
                 <MathTex tex="f'(a) < 0 \text{ and } f'(b) > 0" /> — falling on the left, rising on
                 the right.
               </li>
-              <li>
+              <li className="min-w-0">
                 <strong className="text-ink">Maximize:</strong>{' '}
                 <MathTex tex="f'(a) > 0 \text{ and } f'(b) < 0" /> — rising on the left, falling on
                 the right.
@@ -234,32 +237,32 @@ export function ReferenceView() {
             </ul>
           </div>
 
-          <ol className="list-decimal space-y-2.5 pl-5 text-sm leading-relaxed">
-            <li>
+          <ol className="min-w-0 list-decimal space-y-2.5 pl-5 text-sm leading-relaxed">
+            <li className="min-w-0">
               <strong className="font-medium">Crease at the midpoint:</strong> compute{' '}
               <MathTex tex="c = (a + b) / 2" /> and evaluate <MathTex tex="f'(c)" />.
             </li>
-            <li>
+            <li className="min-w-0">
               <strong className="font-medium">Check stationary points &amp; corners:</strong>
               <ul className="mt-1 list-disc space-y-1 pl-5 text-ink-muted">
-                <li>
+                <li className="min-w-0">
                   If <MathTex tex="|f'(c)| \le 10^{-15}" />, the run always stops and classifies{' '}
                   <MathTex tex="c" /> as a local minimum, local maximum, or inflection using the
                   slopes just left and right of <MathTex tex="c" />.
                 </li>
-                <li>
+                <li className="min-w-0">
                   If <MathTex tex="f'(c)" /> is undefined at a corner, the run stops only if the
                   side slopes make <MathTex tex="c" /> a local minimum or maximum; otherwise
                   bisection continues using the right-hand slope.
                 </li>
               </ul>
             </li>
-            <li>
+            <li className="min-w-0">
               <strong className="font-medium">Fold away the impossible half:</strong> update{' '}
               <MathTex tex="a" /> or <MathTex tex="b" /> to <MathTex tex="c" /> according to the
               objective and the sign of <MathTex tex="f'(c)" />.
             </li>
-            <li>
+            <li className="min-w-0">
               <strong className="font-medium">Stop when narrow enough:</strong> repeat until the
               interval width satisfies <MathTex tex="|b - a| \le \varepsilon" /> (or{' '}
               <MathTex tex="k = k_{\max}" />
@@ -268,8 +271,8 @@ export function ReferenceView() {
             </li>
           </ol>
 
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-sm">
+          <div className="w-full max-w-full overflow-x-auto">
+            <table className="w-full border-collapse whitespace-nowrap text-left text-sm">
               <caption className="sr-only">Bisection bracket update rules</caption>
               <thead>
                 <tr className="border-b border-hairline text-xs text-ink-muted uppercase">
@@ -334,10 +337,10 @@ export function ReferenceView() {
         {/* Live theoretical bound calculator */}
         <section
           aria-labelledby="ref-bound-calc"
-          className="flex flex-col gap-4 rounded-lg border border-hairline bg-paper-active p-5"
+          className="flex w-full max-w-full min-w-0 flex-col gap-4 rounded-lg border border-hairline bg-paper-active p-4 sm:p-5"
         >
-          <div>
-            <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 id="ref-bound-calc" className="font-serif text-xl font-semibold">
                 Bound Calculator
               </h3>
@@ -356,15 +359,15 @@ export function ReferenceView() {
             </p>
           </div>
 
-          <div className="rounded-md border border-hairline bg-paper px-3 py-2 text-center">
+          <div className="w-full max-w-full min-w-0 rounded-md border border-hairline bg-paper px-3 py-2 text-center">
             <MathTex
               tex="N = \max\!\left(0,\; \left\lceil \log_2\!\left(\frac{b - a}{\varepsilon}\right) \right\rceil\right)"
               display
             />
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
-            <label className="flex flex-col gap-1 text-xs font-medium text-ink-muted">
+          <div className="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-3">
+            <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-ink-muted">
               Left bound a
               <input
                 type="text"
@@ -374,7 +377,7 @@ export function ReferenceView() {
                 className={INPUT_CLASS}
               />
             </label>
-            <label className="flex flex-col gap-1 text-xs font-medium text-ink-muted">
+            <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-ink-muted">
               Right bound b
               <input
                 type="text"
@@ -384,7 +387,7 @@ export function ReferenceView() {
                 className={INPUT_CLASS}
               />
             </label>
-            <label className="flex flex-col gap-1 text-xs font-medium text-ink-muted">
+            <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-ink-muted">
               Tolerance ε
               <input
                 type="text"
@@ -417,41 +420,41 @@ export function ReferenceView() {
           {!calc.ok ? (
             <p
               role="status"
-              className="rounded-md border-l-2 border-accent bg-paper p-3 text-sm text-ink"
+              className="w-full max-w-full min-w-0 rounded-md border-l-2 border-accent bg-paper p-3 text-sm text-ink"
             >
               {calc.message}
             </p>
           ) : (
-            <div className="flex flex-col gap-3 rounded-md border border-hairline bg-paper p-4">
-              <div className="flex items-baseline justify-between gap-3 border-b border-hairline pb-3">
+            <div className="flex w-full max-w-full min-w-0 flex-col gap-3 rounded-md border border-hairline bg-paper p-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-hairline pb-3">
                 <span className="text-sm text-ink-muted">Required bisections (N)</span>
                 <span className="tabular font-mono text-3xl font-semibold text-accent">
                   {calc.hitCap ? `> ${MAX_BOUND}` : calc.bound}
                 </span>
               </div>
 
-              <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-sm">
-                <dt className="text-ink-muted">Initial width (b − a)</dt>
+              <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1.5 text-sm">
+                <dt className="min-w-0 text-ink-muted">Initial width (b − a)</dt>
                 <dd className="tabular font-mono text-right">{formatNumber(calc.width)}</dd>
 
-                <dt className="text-ink-muted">Ratio (b − a) / ε</dt>
+                <dt className="min-w-0 text-ink-muted">Ratio (b − a) / ε</dt>
                 <dd className="tabular font-mono text-right">
                   {Number.isFinite(calc.ratio) ? formatNumber(calc.ratio) : '> 1e+308'}
                 </dd>
 
-                <dt className="text-ink-muted">Unrounded log₂ ratio</dt>
+                <dt className="min-w-0 text-ink-muted">Unrounded log₂ ratio</dt>
                 <dd className="tabular font-mono text-right">{formatNumber(calc.rawLog2, 4)}</dd>
 
                 {!calc.hitCap && (
                   <>
-                    <dt className="text-ink-muted">
+                    <dt className="min-w-0 text-ink-muted">
                       Final width w<sub>N</sub>
                     </dt>
                     <dd className="tabular font-mono text-right">
                       {formatNumber(calc.finalWidth)}
                     </dd>
 
-                    <dt className="text-ink-muted">
+                    <dt className="min-w-0 text-ink-muted">
                       Worst-case error w<sub>N</sub> / 2
                     </dt>
                     <dd className="tabular font-mono text-right">{formatNumber(calc.maxError)}</dd>
@@ -501,8 +504,11 @@ export function ReferenceView() {
       </div>
 
       {/* Assumptions & pitfalls */}
-      <section aria-labelledby="ref-caveats" className="flex flex-col gap-3">
-        <div>
+      <section
+        aria-labelledby="ref-caveats"
+        className="flex w-full max-w-full min-w-0 flex-col gap-3"
+      >
+        <div className="min-w-0">
           <h3 id="ref-caveats" className="font-serif text-xl font-semibold">
             Assumptions &amp; Pitfalls
           </h3>
@@ -512,13 +518,13 @@ export function ReferenceView() {
           </p>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {CAVEATS.map((item) => (
             <article
               key={item.title}
-              className="flex flex-col justify-between gap-3 rounded-lg border border-hairline bg-paper-active p-4"
+              className="flex w-full max-w-full min-w-0 flex-col justify-between gap-3 rounded-lg border border-hairline bg-paper-active p-4"
             >
-              <div>
+              <div className="min-w-0">
                 <h4 className="font-serif text-base font-semibold text-ink">{item.title}</h4>
                 <p className="mt-1 text-xs font-medium text-ink">{item.summary}</p>
                 <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">{item.detail}</p>
