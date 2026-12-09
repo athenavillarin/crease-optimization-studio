@@ -11,8 +11,6 @@ Bisection Method. Grading is 70% functionality and accuracy, so correct math com
 
 ## File ownership
 
-Edit only the files you own. If you need a change in someone else's file, ask them.
-
 | Owner                 | Files                                                                                                                                       |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | Tina (athenavillarin) | `src/engine/*`, `src/store/useCreaseStore.ts`, `src/utils/download.ts`, `LabSheetModal`                                                     |
@@ -23,8 +21,7 @@ Edit only the files you own. If you need a change in someone else's file, ask th
 
 ## Rules
 
-- `src/engine/types.ts` is the shared contract. Don't change it without asking Tina.
-- Only Tina edits the store. Ask for any new state or setter.
+- `src/engine/types.ts` is the shared contract.
 - `src/engine` must not import React.
 - Parse expressions with the math.js AST only. Never use `eval()` or `Function`.
 - Run the real solver through the store: `solve()` for the Solve button, `loadPreset(id)` for a
