@@ -3,7 +3,20 @@
 Crease is a client-side web app that finds and visualizes the local minimum or maximum of a
 one-variable function using the derivative-based Bisection Method. Each iteration draws a crease at
 the midpoint c, checks the sign of f'(c), and folds away the half of the bracket that cannot contain
-the optimum. It stops once the interval width satisfies |b − a| ≤ ε.
+the optimum. It stops once the interval width satisfies |b − a| ≤ ε, when f'(c) = 0 lands on a
+stationary point, or when it reaches the iteration limit k_max.
+
+**Live app:** https://crease-optimization-studio.vercel.app
+
+## Features
+
+- **Solver:** enter a polynomial or expression, a bracket [a, b], a tolerance ε and k_max, and
+  step through each fold on the graph. Pan, zoom (Ctrl/Cmd + wheel) and drag the a/b handles.
+  The Lab Sheet prints the iteration table or downloads it as CSV.
+- **Practice:** Predict the Fold. Guess which half each fold discards and get a hint when wrong.
+- **Field Guide:** preset lessons, including pitfalls such as two valleys, a flat inflection and a
+  function undefined on part of the bracket.
+- **Reference:** the method, its stopping rules and the theoretical iteration bound.
 
 ## Stack
 
@@ -38,10 +51,10 @@ src/
 │   ├── types.ts       Shared type contract used across the app
 │   ├── parser.ts      Expression parsing and symbolic derivative
 │   ├── bisection.ts   Solver and theoretical bound
-│   ├── presets.ts     Field Guide lessons
-│   └── bisection.test.ts
-├── store/         Zustand store (view, inputs, result, playback, layers, practice)
-├── utils/         Viewport math and number/text formatters
+│   ├── presets.ts     Field Guide lessons and practice problems
+│   └── export.ts      CSV export of the iteration table
+├── store/         Zustand store (view, inputs, result, playback, layers, viewport, practice)
+├── utils/         Viewport math, pan/zoom, formatters, CSV download
 ├── styles/        Design tokens
 └── components/
     ├── layout/    SidebarNav, SolverToolbar, MathAnnotationBar
@@ -49,6 +62,8 @@ src/
     ├── panels/    MarginNotes, IterationLedger, ResultsSummary, LabSheetModal
     └── views/     SolverView, PracticeView, FieldGuideView, ReferenceView
 ```
+
+Tests sit next to the code they cover as `*.test.ts`.
 
 ## Conventions
 
