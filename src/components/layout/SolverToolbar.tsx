@@ -252,11 +252,11 @@ export function SolverToolbar() {
     <section aria-label="Solver inputs" className="rounded-t-lg bg-paper-active px-3.5 py-3">
       <form id={SOLVER_FORM_ID} onSubmit={handleSubmit} className="flex flex-col gap-3">
         {/* Row 1: Function input mode & expression / polynomial builder */}
-        <div className="flex flex-wrap items-start gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start">
           <div
             role="group"
             aria-label="Function input mode"
-            className="inline-flex shrink-0 rounded-md border border-hairline bg-frame p-0.5"
+            className="grid w-full grid-cols-2 rounded-md border border-hairline bg-frame p-0.5 sm:inline-flex sm:w-auto sm:shrink-0"
           >
             {INPUT_MODES.map((mode) => {
               const active = inputMode === mode.value
@@ -277,7 +277,7 @@ export function SolverToolbar() {
           </div>
 
           {inputMode === 'expression' ? (
-            <div className="min-w-[14rem] flex-1">
+            <div className="w-full min-w-0 sm:min-w-[14rem] sm:flex-1">
               <div
                 className={`flex items-center gap-2 rounded-md border bg-paper px-2.5 py-1.5 transition-colors duration-150 ${
                   parseError
@@ -347,9 +347,9 @@ export function SolverToolbar() {
               )}
             </div>
           ) : (
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center gap-1.5">
+            <div className="w-full min-w-0 sm:flex-1">
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                <div className="flex w-full items-center gap-1.5 sm:w-auto">
                   <label htmlFor={degreeId} className="text-xs text-ink-muted">
                     Degree
                   </label>
@@ -357,7 +357,7 @@ export function SolverToolbar() {
                     id={degreeId}
                     value={currentDegree}
                     onChange={(e) => handleDegreeChange(Number(e.target.value))}
-                    className="tabular rounded-md border border-hairline bg-paper px-2 py-1.5 text-xs font-medium text-ink"
+                    className="tabular flex-1 rounded-md border border-hairline bg-paper px-2 py-1.5 text-xs font-medium text-ink sm:flex-none"
                   >
                     {degreeOptions.map((deg) => (
                       <option key={deg} value={deg}>
@@ -370,7 +370,7 @@ export function SolverToolbar() {
                 <div
                   role="group"
                   aria-label="Polynomial coefficients"
-                  className="flex flex-wrap items-center gap-1.5"
+                  className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto"
                 >
                   <span className="select-none font-serif italic text-sm text-ink-muted">
                     f(x) =
@@ -386,7 +386,7 @@ export function SolverToolbar() {
                     return (
                       <div
                         key={`${coefficients.length}-${index}`}
-                        className="flex items-center gap-1"
+                        className="flex min-w-0 flex-1 items-center gap-1 sm:flex-none"
                       >
                         {index > 0 && (
                           <span className="select-none text-xs text-ink-muted" aria-hidden="true">
@@ -402,7 +402,7 @@ export function SolverToolbar() {
                           value={coeffDrafts[index] ?? '0'}
                           onChange={(e) => handleCoeffChange(index, e.target.value)}
                           onBlur={() => handleCoeffBlur(index)}
-                          className="tabular w-14 rounded-md border border-hairline bg-paper px-2 py-1 text-right font-mono text-sm text-ink focus:border-hairline-strong focus:outline-none"
+                          className="tabular min-w-[3.25rem] flex-1 rounded-md border border-hairline bg-paper px-2 py-1 text-right font-mono text-sm text-ink focus:border-hairline-strong focus:outline-none sm:w-14 sm:flex-none"
                         />
                         <TermVariable power={power} />
                       </div>
@@ -426,12 +426,12 @@ export function SolverToolbar() {
         </div>
 
         {/* Row 2: Objective, bracket bounds, tolerance, kMax, and Solve */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-hairline pt-2.5">
-          <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-col gap-2.5 border-t border-hairline pt-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
             <div
               role="group"
               aria-label="Optimization objective"
-              className="inline-flex rounded-md border border-hairline bg-frame p-0.5"
+              className="grid w-full grid-cols-2 rounded-md border border-hairline bg-frame p-0.5 sm:inline-flex sm:w-auto"
             >
               {OBJECTIVES.map((item) => {
                 const active = input.objective === item.value
@@ -453,105 +453,109 @@ export function SolverToolbar() {
               })}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="flex items-center gap-1.5 rounded-md border border-hairline bg-paper px-2 py-1 focus-within:border-hairline-strong">
-                <label
-                  htmlFor={aId}
-                  className="select-none font-serif italic text-xs text-ink-muted"
-                >
-                  a
-                </label>
-                <input
-                  id={aId}
-                  type="text"
-                  inputMode="decimal"
-                  value={aDraft}
-                  onChange={(e) => handleBoundChange('a', e.target.value)}
-                  onBlur={() => handleBoundBlur('a')}
-                  className="tabular w-16 bg-transparent font-mono text-sm text-ink focus:outline-none"
-                />
-              </div>
-
-              <div className="flex items-center gap-1.5 rounded-md border border-hairline bg-paper px-2 py-1 focus-within:border-hairline-strong">
-                <label
-                  htmlFor={bId}
-                  className="select-none font-serif italic text-xs text-ink-muted"
-                >
-                  b
-                </label>
-                <input
-                  id={bId}
-                  type="text"
-                  inputMode="decimal"
-                  value={bDraft}
-                  onChange={(e) => handleBoundChange('b', e.target.value)}
-                  onBlur={() => handleBoundBlur('b')}
-                  className="tabular w-16 bg-transparent font-mono text-sm text-ink focus:outline-none"
-                />
-              </div>
-
-              <div className="flex items-center gap-1.5 rounded-md border border-hairline bg-paper px-2 py-1 focus-within:border-hairline-strong">
-                <label
-                  htmlFor={tolId}
-                  className="select-none font-serif italic text-xs text-ink-muted"
-                >
-                  ε
-                </label>
-                <input
-                  id={tolId}
-                  type="text"
-                  inputMode="decimal"
-                  value={tolDraft}
-                  onChange={(e) => handleBoundChange('tol', e.target.value)}
-                  onBlur={() => handleBoundBlur('tol')}
-                  className="tabular w-20 bg-transparent font-mono text-sm text-ink focus:outline-none"
-                />
-              </div>
-
-              <div ref={kMaxRef} className="relative">
-                <button
-                  type="button"
-                  aria-expanded={kMaxOpen}
-                  aria-haspopup="dialog"
-                  aria-controls={kMaxPopoverId}
-                  onClick={() => setKMaxOpen((prev) => !prev)}
-                  title="Maximum iterations safeguard"
-                  className="tabular inline-flex items-center gap-1.5 rounded-md border border-hairline bg-paper px-2 py-1.5 text-xs text-ink-muted transition-colors duration-150 hover:border-hairline-strong hover:text-ink"
-                >
-                  <Settings2 size={13} aria-hidden="true" />
-                  <span>
-                    k<sub className="text-[10px]">max</sub> {input.kMax}
-                  </span>
-                </button>
-
-                {kMaxOpen && (
-                  <div
-                    id={kMaxPopoverId}
-                    role="dialog"
-                    aria-label="Iteration limit"
-                    className="absolute left-0 top-full z-30 mt-1.5 w-48 rounded-md border border-hairline bg-paper-active p-2.5 shadow-sm"
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+              <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
+                <div className="flex w-full min-w-0 items-center gap-1.5 rounded-md border border-hairline bg-paper px-2 py-1 focus-within:border-hairline-strong sm:w-auto">
+                  <label
+                    htmlFor={aId}
+                    className="select-none font-serif italic text-xs text-ink-muted"
                   >
-                    <label htmlFor={kMaxId} className="block text-xs font-medium text-ink">
-                      Max iterations (k<sub className="text-[10px]">max</sub>)
-                    </label>
-                    <input
-                      id={kMaxId}
-                      type="text"
-                      inputMode="numeric"
-                      value={kMaxDraft}
-                      onChange={(e) => handleKMaxChange(e.target.value)}
-                      onBlur={handleKMaxBlur}
-                      className="tabular mt-1.5 w-full rounded-md border border-hairline bg-paper px-2 py-1 font-mono text-sm text-ink focus:border-hairline-strong focus:outline-none"
-                    />
-                  </div>
-                )}
+                    a
+                  </label>
+                  <input
+                    id={aId}
+                    type="text"
+                    inputMode="decimal"
+                    value={aDraft}
+                    onChange={(e) => handleBoundChange('a', e.target.value)}
+                    onBlur={() => handleBoundBlur('a')}
+                    className="tabular min-w-0 flex-1 bg-transparent font-mono text-sm text-ink focus:outline-none sm:w-16 sm:flex-none"
+                  />
+                </div>
+
+                <div className="flex w-full min-w-0 items-center gap-1.5 rounded-md border border-hairline bg-paper px-2 py-1 focus-within:border-hairline-strong sm:w-auto">
+                  <label
+                    htmlFor={bId}
+                    className="select-none font-serif italic text-xs text-ink-muted"
+                  >
+                    b
+                  </label>
+                  <input
+                    id={bId}
+                    type="text"
+                    inputMode="decimal"
+                    value={bDraft}
+                    onChange={(e) => handleBoundChange('b', e.target.value)}
+                    onBlur={() => handleBoundBlur('b')}
+                    className="tabular min-w-0 flex-1 bg-transparent font-mono text-sm text-ink focus:outline-none sm:w-16 sm:flex-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
+                <div className="flex w-full min-w-0 items-center gap-1.5 rounded-md border border-hairline bg-paper px-2 py-1 focus-within:border-hairline-strong sm:w-auto">
+                  <label
+                    htmlFor={tolId}
+                    className="select-none font-serif italic text-xs text-ink-muted"
+                  >
+                    ε
+                  </label>
+                  <input
+                    id={tolId}
+                    type="text"
+                    inputMode="decimal"
+                    value={tolDraft}
+                    onChange={(e) => handleBoundChange('tol', e.target.value)}
+                    onBlur={() => handleBoundBlur('tol')}
+                    className="tabular min-w-0 flex-1 bg-transparent font-mono text-sm text-ink focus:outline-none sm:w-20 sm:flex-none"
+                  />
+                </div>
+
+                <div ref={kMaxRef} className="relative w-full sm:w-auto">
+                  <button
+                    type="button"
+                    aria-expanded={kMaxOpen}
+                    aria-haspopup="dialog"
+                    aria-controls={kMaxPopoverId}
+                    onClick={() => setKMaxOpen((prev) => !prev)}
+                    title="Maximum iterations safeguard"
+                    className="tabular inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-hairline bg-paper px-2 py-1.5 text-xs text-ink-muted transition-colors duration-150 hover:border-hairline-strong hover:text-ink sm:w-auto sm:justify-start"
+                  >
+                    <Settings2 size={13} aria-hidden="true" />
+                    <span>
+                      k<sub className="text-[10px]">max</sub> {input.kMax}
+                    </span>
+                  </button>
+
+                  {kMaxOpen && (
+                    <div
+                      id={kMaxPopoverId}
+                      role="dialog"
+                      aria-label="Iteration limit"
+                      className="absolute right-0 top-full z-30 mt-1.5 w-48 rounded-md border border-hairline bg-paper-active p-2.5 shadow-sm sm:left-0 sm:right-auto"
+                    >
+                      <label htmlFor={kMaxId} className="block text-xs font-medium text-ink">
+                        Max iterations (k<sub className="text-[10px]">max</sub>)
+                      </label>
+                      <input
+                        id={kMaxId}
+                        type="text"
+                        inputMode="numeric"
+                        value={kMaxDraft}
+                        onChange={(e) => handleKMaxChange(e.target.value)}
+                        onBlur={handleKMaxBlur}
+                        className="tabular mt-1.5 w-full rounded-md border border-hairline bg-paper px-2 py-1 font-mono text-sm text-ink focus:border-hairline-strong focus:outline-none"
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
 
           <button
             type="submit"
-            className={`inline-flex items-center gap-2 rounded-md border px-4 py-1.5 text-sm font-medium text-paper-active transition-colors duration-150 ${
+            className={`inline-flex w-full items-center justify-center gap-2 rounded-md border px-4 py-1.5 text-sm font-medium text-paper-active transition-colors duration-150 sm:w-auto ${
               needsSolve
                 ? 'border-accent bg-accent hover:bg-accent/90'
                 : 'border-ink bg-ink hover:bg-ink/90'

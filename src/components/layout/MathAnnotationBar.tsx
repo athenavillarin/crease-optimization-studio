@@ -55,9 +55,9 @@ export function MathAnnotationBar() {
 
   return (
     <section aria-label="Function and derivative" className="flex flex-col">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3.5 py-2.5 leading-normal">
+      <div className="flex flex-col items-center gap-x-4 gap-y-2 px-3.5 py-2.5 leading-normal sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         {rendered ? (
-          <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink">
+          <div className="mx-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm text-ink sm:mx-0 sm:w-auto sm:min-w-0 sm:justify-start sm:gap-y-2">
             <div className="flex min-w-0 max-w-full items-center gap-2">
               <span className="shrink-0 select-none font-serif italic text-ink-muted">f(x) =</span>
               <span
@@ -77,13 +77,13 @@ export function MathAnnotationBar() {
             </div>
           </div>
         ) : (
-          <p className="py-0.5 text-xs text-ink-muted">
+          <p className="py-0.5 text-center text-xs text-ink-muted sm:text-left">
             Enter a valid expression in x to preview f(x) and f′(x).
           </p>
         )}
 
         {(inlineError || warnings.length > 0) && (
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex w-full flex-wrap items-center justify-center gap-1.5 sm:w-auto sm:justify-end">
             {inlineError && (
               <span
                 role="alert"
@@ -117,7 +117,7 @@ export function MathAnnotationBar() {
       {isWrongObjective && freshSolverError && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-b-lg border-t border-hairline bg-danger-surface/70 px-3.5 py-2 text-xs text-danger"
+          className="flex flex-wrap items-center justify-center gap-2 rounded-b-lg border-t border-hairline bg-danger-surface/70 px-3.5 py-2 text-xs text-danger sm:justify-between"
         >
           <div className="flex min-w-0 items-center gap-2">
             <AlertCircle size={14} aria-hidden="true" className="shrink-0" />

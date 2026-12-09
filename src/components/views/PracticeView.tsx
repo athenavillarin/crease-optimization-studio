@@ -1,3 +1,14 @@
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  RotateCcw,
+  Square,
+  TrendingDown,
+  TrendingUp,
+  type LucideIcon,
+} from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { GraphPaperCanvas } from '@/components/graph/GraphPaperCanvas'
 import { PRESETS } from '@/engine/presets'
@@ -7,16 +18,19 @@ import { digitsForTolerance, formatNumber, formatSlope, practiceHint } from '@/u
 
 const PROBLEMS = PRESETS.filter((preset) => preset.tag === 'valid')
 
-function isPracticeProblem(input: SolverInput): boolean {
-  return PROBLEMS.some(
-    ({ input: p }) =>
-      p.expr === input.expr &&
-      p.a === input.a &&
-      p.b === input.b &&
-      p.tol === input.tol &&
-      p.objective === input.objective &&
-      p.kMax === input.kMax,
+function matchesProblem(problemInput: SolverInput, input: SolverInput): boolean {
+  return (
+    problemInput.expr === input.expr &&
+    problemInput.a === input.a &&
+    problemInput.b === input.b &&
+    problemInput.tol === input.tol &&
+    problemInput.objective === input.objective &&
+    problemInput.kMax === input.kMax
   )
+}
+
+function isPracticeProblem(input: SolverInput): boolean {
+  return PROBLEMS.some(({ input: p }) => matchesProblem(p, input))
 }
 
 /** Hint for a wrong guess; a corner that ends the run needs a stop hint, not a slope comparison. */
@@ -28,14 +42,11 @@ function hintFor(next: IterationRecord, objective: SolverInput['objective']): st
   return practiceHint(next.dfc, objective)
 }
 
-const CHOICES: { update: IterationRecord['update']; label: string }[] = [
-  { update: 'a<-c', label: 'Discard left [a, c]' },
-  { update: 'b<-c', label: 'Discard right [c, b]' },
-  { update: 'converged', label: 'Neither: stop at c' },
+const CHOICES: { update: IterationRecord['update']; label: string; icon: LucideIcon }[] = [
+  { update: 'a<-c', label: 'Discard left [a, c]', icon: ArrowLeft },
+  { update: 'b<-c', label: 'Discard right [c, b]', icon: ArrowRight },
+  { update: 'converged', label: 'Neither: stop at c', icon: Square },
 ]
-
-const BUTTON =
-  'border border-ink px-3 py-1 font-medium hover:bg-paper-active disabled:cursor-not-allowed disabled:opacity-50'
 
 /** Predict the Fold workbook: graph, objective badge, slope callout, discard choices and hints. */
 export function PracticeView() {
@@ -81,84 +92,173 @@ export function PracticeView() {
   }
 
   return (
-    <section aria-label="Predict the Fold" className="flex flex-col gap-3 p-4 text-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-serif text-xl font-semibold">Predict the Fold</h2>
-        <p>
-          Score{' '}
-          <span className="tabular font-semibold">
+    <section
+      aria-label="Predict the Fold"
+      className="mx-auto flex w-full max-w-[1440px] min-w-0 flex-col gap-3 px-3 py-3 text-sm sm:px-5 sm:py-4 lg:px-6 lg:py-5"
+    >
+      {/* Editorial Header + Score Card */}
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h2 className="font-serif text-2xl font-semibold tracking-tight text-ink">
+            Predict the Fold
+          </h2>
+          <p className="mt-0.5 text-sm text-ink-muted">
+            Inspect the midpoint tangent slope f′(c) and decide which half of the interval to
+            eliminate at each step.
+          </p>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-3 self-start rounded-lg border border-hairline bg-paper-active px-4 py-2 sm:self-auto">
+          <span className="text-xs font-medium text-ink-muted">Score</span>
+          <span className="tabular text-xl font-semibold text-ink sm:text-2xl">
             {practice.correct} / {practice.total}
           </span>
-        </p>
-      </div>
+        </div>
+      </header>
 
-      <div className="flex flex-wrap gap-2">
-        {PROBLEMS.map((problem) => (
-          <button
-            key={problem.id}
-            type="button"
-            className={BUTTON}
-            onClick={() => {
-              loadPreset(problem.id)
-              setView('practice')
-              setMissed(null)
-            }}
+      {/* Unified Horizontal Control Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-hairline bg-paper-active px-3 py-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label="Practice problem"
+            className="inline-flex rounded-md border border-hairline bg-frame p-0.5"
           >
-            {problem.title}
+            {PROBLEMS.map((problem) => {
+              const isActive = Boolean(
+                run && solvedInput && matchesProblem(problem.input, solvedInput),
+              )
+              return (
+                <button
+                  key={problem.id}
+                  type="button"
+                  aria-pressed={isActive}
+                  className={`rounded px-2.5 py-1 text-xs font-medium transition-colors duration-150 ${
+                    isActive
+                      ? 'bg-paper-active text-ink shadow-xs'
+                      : 'text-ink-muted hover:text-ink'
+                  }`}
+                  onClick={() => {
+                    loadPreset(problem.id)
+                    setView('practice')
+                    setMissed(null)
+                  }}
+                >
+                  {problem.title}
+                </button>
+              )
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={reset}
+            className="inline-flex items-center gap-1.5 rounded-md border border-hairline bg-paper px-2.5 py-1.5 text-xs font-medium text-ink transition-colors duration-150 hover:border-hairline-strong hover:bg-frame"
+          >
+            <RotateCcw size={13} aria-hidden="true" />
+            <span>Reset</span>
           </button>
-        ))}
-        <button type="button" className={BUTTON} onClick={reset}>
-          Reset
-        </button>
+        </div>
+
+        {run && solvedInput && (
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-accent-2/30 bg-paper px-2.5 py-1 text-xs font-medium text-accent-2">
+            {solvedInput.objective === 'minimize' ? (
+              <TrendingDown size={13} aria-hidden="true" />
+            ) : (
+              <TrendingUp size={13} aria-hidden="true" />
+            )}
+            <span>{solvedInput.objective === 'minimize' ? 'Minimize' : 'Maximize'}</span>
+          </span>
+        )}
       </div>
 
-      {!run && <p className="text-ink-muted">Pick a problem above to start.</p>}
+      {!run && (
+        <div className="rounded-lg border border-hairline bg-paper-active px-4 py-6 text-center text-sm text-ink-muted">
+          Pick a problem above to start.
+        </div>
+      )}
 
       {run && row && solvedInput && (
         <>
-          <p className="self-start border border-accent-2 px-2 py-0.5 font-semibold">
-            {solvedInput.objective === 'minimize' ? 'Minimize' : 'Maximize'}
-          </p>
+          {/* Borderless graph wrapper matching SolverView */}
+          <div className="min-w-0">
+            <GraphPaperCanvas />
+          </div>
 
-          <GraphPaperCanvas />
+          {/* Bottom Decision Deck */}
+          <div className="rounded-lg border border-hairline border-l-4 border-l-accent bg-paper-active p-4">
+            {next ? (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3">
+                  <h3 className="font-serif text-base font-semibold text-ink">
+                    Which half should we discard?
+                  </h3>
 
-          {next ? (
-            <>
-              <p className="tabular border-l-2 border-accent pl-2">
-                Bracket [{formatNumber(row.a, digits)}, {formatNumber(row.b, digits)}], midpoint c ={' '}
-                {formatNumber(next.c, digits)}, f′(c) = {formatSlope(next.k, next.dfc, digits)}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {CHOICES.map((choice) => (
-                  <button
-                    key={choice.update}
-                    type="button"
-                    className={BUTTON}
-                    disabled={missed === next}
-                    onClick={() => guess(choice.update)}
-                  >
-                    {choice.label}
-                  </button>
-                ))}
-              </div>
-              {missed === next && (
-                <div role="status" className="border-2 border-accent bg-paper-active p-3">
-                  <p className="tabular">Not quite. {hintFor(next, solvedInput.objective)}</p>
-                  <button
-                    type="button"
-                    className={`${BUTTON} mt-2`}
-                    onClick={() => setActiveIteration(activeIteration + 1)}
-                  >
-                    Skip this fold
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="tabular rounded-md border border-hairline bg-paper px-2.5 py-1 text-ink">
+                      <span className="text-ink-muted">Bracket </span>[{formatNumber(row.a, digits)}
+                      , {formatNumber(row.b, digits)}]
+                    </span>
+                    <span className="tabular rounded-md border border-hairline bg-paper px-2.5 py-1 text-ink">
+                      <span className="text-ink-muted">Midpoint </span>c ={' '}
+                      {formatNumber(next.c, digits)}
+                    </span>
+                    <span className="tabular rounded-md border border-accent/30 bg-danger-surface/60 px-2.5 py-1 font-medium text-ink">
+                      <span className="text-ink-muted">Slope </span>f′(c) ={' '}
+                      {formatSlope(next.k, next.dfc, digits)}
+                    </span>
+                  </div>
                 </div>
-              )}
-            </>
-          ) : (
-            <p role="status" className="font-semibold">
-              Problem complete. Pick another problem, or press Reset to start over.
-            </p>
-          )}
+
+                <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                  {CHOICES.map((choice) => {
+                    const Icon = choice.icon
+                    return (
+                      <button
+                        key={choice.update}
+                        type="button"
+                        disabled={missed === next}
+                        onClick={() => guess(choice.update)}
+                        className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-hairline-strong bg-paper px-3.5 py-2.5 text-sm font-medium text-ink transition-colors duration-150 hover:border-accent hover:bg-frame disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <Icon size={15} aria-hidden="true" className="shrink-0 text-accent" />
+                        <span className="tabular">{choice.label}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+
+                {missed === next && (
+                  <div
+                    role="status"
+                    className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning/35 bg-warning-surface px-3.5 py-2.5 text-xs text-warning"
+                  >
+                    <div className="flex min-w-0 items-start gap-2">
+                      <AlertCircle size={14} aria-hidden="true" className="mt-0.5 shrink-0" />
+                      <p className="tabular leading-relaxed text-ink">
+                        Not quite. {hintFor(next, solvedInput.objective)}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveIteration(activeIteration + 1)}
+                      className="shrink-0 rounded-md border border-warning/40 bg-paper-active px-3 py-1.5 text-xs font-medium text-warning transition-colors duration-150 hover:border-warning hover:bg-paper"
+                    >
+                      Skip this fold
+                    </button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div
+                role="status"
+                className="flex flex-wrap items-center gap-2.5 text-sm font-medium text-ink"
+              >
+                <CheckCircle2 size={17} aria-hidden="true" className="shrink-0 text-valid" />
+                <p>Problem complete. Pick another problem, or press Reset to start over.</p>
+              </div>
+            )}
+          </div>
         </>
       )}
     </section>
