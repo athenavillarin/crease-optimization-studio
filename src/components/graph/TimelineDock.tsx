@@ -102,7 +102,7 @@ export function TimelineDock() {
   return (
     <section
       aria-label="Iteration playback"
-      className="flex flex-wrap items-center gap-3 rounded-lg border border-hairline bg-paper px-4 py-2.5"
+      className="flex flex-wrap items-center justify-center gap-3 rounded-lg border border-hairline bg-paper px-4 py-2.5 sm:justify-start"
     >
       <div className="flex items-center gap-1" role="group" aria-label="Playback controls">
         <button
@@ -163,7 +163,7 @@ export function TimelineDock() {
         </button>
       </div>
 
-      <div className="flex min-w-36 flex-1 items-center gap-3">
+      <div className="flex w-full basis-full items-center gap-3 sm:w-auto sm:min-w-36 sm:flex-1 sm:basis-auto">
         <input
           type="range"
           min={0}
@@ -178,7 +178,7 @@ export function TimelineDock() {
         />
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-center gap-3 text-center sm:flex-nowrap sm:justify-start sm:text-left">
         <div className="flex items-center gap-2 text-sm">
           {hasRun ? (
             <span className="tabular font-mono text-ink">
