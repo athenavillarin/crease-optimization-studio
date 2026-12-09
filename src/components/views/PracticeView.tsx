@@ -180,7 +180,7 @@ export function PracticeView() {
 
       {run && row && solvedInput && (
         <>
-          {/* Borderless graph wrapper matching SolverView */}
+          {/* Lets the graph shrink inside the flex column */}
           <div className="min-w-0">
             <GraphPaperCanvas />
           </div>
@@ -203,7 +203,7 @@ export function PracticeView() {
                       <span className="text-ink-muted">Midpoint </span>c ={' '}
                       {formatNumber(next.c, digits)}
                     </span>
-                    <span className="tabular rounded-md border border-accent/30 bg-danger-surface/60 px-2.5 py-1 font-medium text-ink">
+                    <span className="tabular rounded-md border border-accent/30 bg-paper px-2.5 py-1 font-medium text-ink">
                       <span className="text-ink-muted">Slope </span>f′(c) ={' '}
                       {formatSlope(next.k, next.dfc, digits)}
                     </span>
